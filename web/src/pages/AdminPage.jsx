@@ -1,10 +1,11 @@
 import { useMemo, useState } from 'react';
 import { addDoc, collection, doc, getDoc, serverTimestamp, updateDoc } from 'firebase/firestore';
-import { db } from '../firebase.js';
+import { db, dispatchByTrigger } from '../firebase.js';
 import { useAuth } from '../auth.jsx';
 import { useI18n } from '../i18n.jsx';
 import { useActiveAlerts, useDistricts, useReviewData, timeAgo } from '../data.js';
-import { rankPending, historyFrom } from '../lib/corroboration.js';
+import { rankPending, historyFrom } from '@shared/corroboration.js';
+import { cellsCoveringCircle, ALERT_PRECISION } from '@shared/geohash.js';
 import { callDispatcher } from '../push.js';
 
 function PhotoButton({ reportId, label }) {
@@ -38,6 +39,11 @@ function AlertForm({ districts, draft, onDone }) {
   const [form, setForm] = useState(draft);
   const [state, setState] = useState({ status: 'idle' });
   const set = (k) => (e) => setForm({ ...form, [k]: e.target.value });
+  const hasCentre = Boolean(form.center);
+  const targetCells = useMemo(
+    () => (hasCentre && form.target === 'cells' ? cellsCoveringCircle(form.center.lat, form.center.lng, Number(form.radiusKm) || 1, ALERT_PRECISION).slice(0, 60) : []),
+    [hasCentre, form.target, form.center, form.radiusKm],
+  );
 
   const submit = async (e) => {
     e.preventDefault();
@@ -53,9 +59,14 @@ function AlertForm({ districts, draft, onDone }) {
         createdAt: serverTimestamp(),
         clientCreatedAt: Date.now(),
         ...(form.reportIds?.length ? { reportIds: form.reportIds } : {}),
+        ...(targetCells.length
+          ? { cells: targetCells, center: form.center, radiusKm: Number(form.radiusKm) || 1, strategy: form.strategy }
+          : { strategy: 'district' }),
       });
-      try {
-        const res = await callDispatcher('/notify', { alertId: ref.id });
+      if (dispatchByTrigger) {
+        setState({ status: 'ok', message: t('admin_sentDry', { ms: '—' }) });
+      } else try {
+        const res = await callDispatcher('/notify', { alertId: ref.id, strategy: targetCells.length ? form.strategy : 'district' });
         setState({
           status: 'ok',
           message: res.dryRun ? t('admin_sentDry', { ms: res.timings.totalMs }) : t('admin_sent', { topic: res.topic, ms: res.timings.totalMs }),
@@ -83,6 +94,32 @@ function AlertForm({ districts, draft, onDone }) {
           </option>
         ))}
       </select>
+      <label>{t('admin_target')}</label>
+      <div className="row">
+        <label className="inline">
+          <input type="radio" checked={form.target === 'cells' && hasCentre} disabled={!hasCentre} onChange={() => setForm({ ...form, target: 'cells' })} />{' '}
+          {t('admin_targetCells', { n: targetCells.length, r: form.radiusKm })}
+        </label>
+        <label className="inline">
+          <input type="radio" checked={form.target !== 'cells' || !hasCentre} onChange={() => setForm({ ...form, target: 'district' })} />{' '}
+          {t('admin_targetDistrict')}
+        </label>
+      </div>
+      {hasCentre && form.target === 'cells' && (
+        <div className="row">
+          <label className="inline" htmlFor="a-radius">
+            {t('admin_radius')}
+          </label>
+          <input id="a-radius" type="number" min="0.2" max="5" step="0.1" value={form.radiusKm} onChange={set('radiusKm')} style={{ width: '6rem' }} />
+          <label className="inline" htmlFor="a-strategy">
+            {t('admin_strategy')}
+          </label>
+          <select id="a-strategy" value={form.strategy} onChange={set('strategy')}>
+            <option value="cell">cell topics</option>
+            <option value="device">per device</option>
+          </select>
+        </div>
+      )}
       <label htmlFor="a-sev">{t('admin_severity')}</label>
       <select id="a-sev" value={form.severity} onChange={set('severity')}>
         {['advisory', 'warning', 'evacuate'].map((s) => (
@@ -109,7 +146,7 @@ export default function AdminPage() {
   const districts = useDistricts();
   const { pending, recent } = useReviewData(isAdmin);
   const { rows: alerts } = useActiveAlerts();
-  const [draft, setDraft] = useState({ district: '', severity: 'warning', title: '', message: '', reportIds: [] });
+  const [draft, setDraft] = useState({ district: '', severity: 'warning', title: '', message: '', reportIds: [], target: 'district', radiusKm: 1, strategy: 'cell', center: null });
   const [draftKey, setDraftKey] = useState(0);
   const [busy, setBusy] = useState(null);
 
@@ -119,8 +156,13 @@ export default function AdminPage() {
     const byId = new Map();
     for (const r of [...recent.rows, ...pending.rows]) byId.set(r.id, r);
     const all = [...byId.values()];
-    return rankPending(all, historyFrom(all));
+    // Server confidence (S) when the report has been scored; otherwise the in-browser corroboration score.
+    return rankPending(all, historyFrom(all))
+      .map((r) => ({ ...r, sortScore: r.confidence ? r.confidence.score * 100 : r.corroboration.score }))
+      .sort((a, b) => b.sortScore - a.sortScore);
   }, [pending.rows, recent.rows]);
+  const reviewQueue = queue.filter((r) => r.confidence?.decision !== 'low');
+  const lowQueue = queue.filter((r) => r.confidence?.decision === 'low');
 
   if (!isAdmin) return <div className="page narrow"><p>{t('admin_only')}</p></div>;
 
@@ -142,6 +184,10 @@ export default function AdminPage() {
       title: `${t(`level_${r.waterLevel}`)}-level flooding reported in ${name(r.district)}`,
       message: r.note ?? '',
       reportIds: [r.id],
+      target: 'cells',
+      radiusKm: 1,
+      strategy: 'cell',
+      center: { lat: r.lat, lng: r.lng },
     });
     setDraftKey((k) => k + 1);
   };
@@ -149,50 +195,72 @@ export default function AdminPage() {
   const endAlert = (a) =>
     updateDoc(doc(db, 'alerts', a.id), { active: false, endedAt: serverTimestamp(), endedBy: user.uid }).catch((e) => alert(e.message));
 
+  function ReportCard({ r }) {
+    const c = r.corroboration;
+    const conf = r.confidence;
+    const prio = conf ? (conf.score >= 0.6 ? 'high' : conf.score >= 0.35 ? 'medium' : 'low') : c.priority;
+    return (
+      <li className={`card prio-${prio}`}>
+        <div className="row spread">
+          <strong>
+            {t(`level_${r.waterLevel}`)} · {name(r.district)}
+          </strong>
+          <span className={`score score-${prio}`} title={conf ? 'Confidence S (0–100)' : 'Corroboration score (0–100)'}>
+            {Math.round(r.sortScore)}
+          </span>
+        </div>
+        <div className="muted small">
+          {timeAgo(r.createdAt, lang)} · {r.lat.toFixed(4)}, {r.lng.toFixed(4)} (±{r.accuracy ?? '?'} m)
+        </div>
+        {conf ? (
+          <div className="small">
+            H {conf.components.h.toFixed(2)} · C {conf.components.c.toFixed(2)} · E {conf.components.e.toFixed(2)} · R {conf.components.r.toFixed(2)}
+            {conf.detail?.stationBand ? ` · river: ${conf.detail.stationBand}` : ''}
+            {conf.flags?.length ? ` · ⚠ ${conf.flags.join(', ')}` : ''}
+          </div>
+        ) : (
+          <div className="small">
+            {t('admin_corroborated', { n: c.corroborators })} · {t('admin_trust', { p: Math.round(c.trust * 100) })}
+            {c.verifiedNearby ? ' · ✓ verified nearby' : ''}
+          </div>
+        )}
+        {r.note && <p>{r.note}</p>}
+        <div className="row">
+          {r.hasPhoto && <PhotoButton reportId={r.id} label={t('admin_photo')} />}
+          <button className="btn btn-small btn-ok" disabled={busy === r.id} onClick={() => review(r, 'verified')}>
+            {t('admin_verify')}
+          </button>
+          <button className="btn btn-small btn-danger" disabled={busy === r.id} onClick={() => review(r, 'rejected')}>
+            {t('admin_reject')}
+          </button>
+          <button className="btn btn-small" onClick={() => draftFrom(r)}>
+            {t('admin_useReport')}
+          </button>
+        </div>
+      </li>
+    );
+  }
+
   return (
     <div className="page admin-grid">
       <section>
         <h1>{t('admin_queue')}</h1>
         <p className="muted small">{t('admin_queueHelp')}</p>
         {pending.error && <p className="error">{t('error', { err: pending.error.message })}</p>}
-        {!pending.loading && queue.length === 0 && <p className="muted">{t('admin_empty')}</p>}
+        {!pending.loading && reviewQueue.length === 0 && <p className="muted">{t('admin_empty')}</p>}
         <ul className="card-list">
-          {queue.map((r) => {
-            const c = r.corroboration;
-            return (
-              <li key={r.id} className={`card prio-${c.priority}`}>
-                <div className="row spread">
-                  <strong>
-                    {t(`level_${r.waterLevel}`)} · {name(r.district)}
-                  </strong>
-                  <span className={`score score-${c.priority}`} title="Corroboration score (0–100)">
-                    {c.score}
-                  </span>
-                </div>
-                <div className="muted small">
-                  {timeAgo(r.createdAt, lang)} · {r.lat.toFixed(4)}, {r.lng.toFixed(4)} (±{r.accuracy ?? '?'} m)
-                </div>
-                <div className="small">
-                  {t('admin_corroborated', { n: c.corroborators })} · {t('admin_trust', { p: Math.round(c.trust * 100) })}
-                  {c.verifiedNearby ? ' · ✓ verified nearby' : ''}
-                </div>
-                {r.note && <p>{r.note}</p>}
-                <div className="row">
-                  {r.hasPhoto && <PhotoButton reportId={r.id} label={t('admin_photo')} />}
-                  <button className="btn btn-small btn-ok" disabled={busy === r.id} onClick={() => review(r, 'verified')}>
-                    {t('admin_verify')}
-                  </button>
-                  <button className="btn btn-small btn-danger" disabled={busy === r.id} onClick={() => review(r, 'rejected')}>
-                    {t('admin_reject')}
-                  </button>
-                  <button className="btn btn-small" onClick={() => draftFrom(r)}>
-                    {t('admin_useReport')}
-                  </button>
-                </div>
-              </li>
-            );
-          })}
+          {reviewQueue.map((r) => <ReportCard key={r.id} r={r} />)}
         </ul>
+        {lowQueue.length > 0 && (
+          <details>
+            <summary className="muted">
+              {t('admin_low')} ({lowQueue.length})
+            </summary>
+            <ul className="card-list">
+              {lowQueue.map((r) => <ReportCard key={r.id} r={r} />)}
+            </ul>
+          </details>
+        )}
       </section>
 
       <section>

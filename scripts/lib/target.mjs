@@ -1,7 +1,7 @@
 // Shared connection settings for the scripts: the local emulators by default,
 // or a live project when FIREBASE_PROJECT_ID and GOOGLE_APPLICATION_CREDENTIALS are set.
 import { readFileSync } from 'node:fs';
-import { Firestore } from '../../worker/src/google.js';
+import { Firestore } from '../../server/google.js';
 
 export const live = Boolean(process.env.GOOGLE_APPLICATION_CREDENTIALS);
 export const projectId = process.env.FIREBASE_PROJECT_ID ?? 'demo-flood-alert';

@@ -11,7 +11,11 @@
     "test:unit": "vitest run tests/unit",
     "worker:dev": "node worker/dev-server.mjs",
     "web:dev": "npm --prefix web run dev",
-    "web:build": "npm --prefix web run build"
+    "web:build": "npm --prefix web run build",
+    "hydro:replay": "node scripts/hydro-replay.mjs",
+    "sim:verification": "node sim/run-verification.mjs",
+    "sim:fanout": "node sim/run-fanout.mjs",
+    "charts": "python scripts/make-charts.py --target emulator && python scripts/make-contribution-charts.py"
   },
   "license": "MIT",
   "devDependencies": {

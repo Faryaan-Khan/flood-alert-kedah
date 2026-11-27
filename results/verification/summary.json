@@ -1,0 +1,1138 @@
+{
+  "syntheticData": true,
+  "hardMix": {
+    "pranks": 300,
+    "mistakenPerRainEpisode": 25,
+    "coordinatedClusters": 8
+  },
+  "calibrationSeeds": [
+    101,
+    102,
+    103,
+    1101,
+    1102,
+    1103
+  ],
+  "testSeeds": {
+    "normal": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10
+    ],
+    "hard": [
+      1001,
+      1002,
+      1003,
+      1004,
+      1005,
+      1006,
+      1007,
+      1008,
+      1009,
+      1010
+    ]
+  },
+  "constraints": {
+    "MIN_PRECISION": 0.995,
+    "MAX_MISSED": 0.01
+  },
+  "chosen": {
+    "weights": {
+      "h": 0.1,
+      "c": 0.6,
+      "e": 0.1,
+      "r": 0.2
+    },
+    "tauHigh": 0.75,
+    "tauLow": 0.35
+  },
+  "results": {
+    "normal: Admin reviews all": {
+      "autoPrecision": {
+        "mean": 1,
+        "sd": 0,
+        "min": 1,
+        "max": 1
+      },
+      "autoRecall": {
+        "mean": 0,
+        "sd": 0,
+        "min": 0,
+        "max": 0
+      },
+      "workloadSaved": {
+        "mean": 0,
+        "sd": 0,
+        "min": 0,
+        "max": 0
+      },
+      "missedTrueRate": {
+        "mean": 0,
+        "sd": 0,
+        "min": 0,
+        "max": 0
+      },
+      "dismissPrecision": {
+        "mean": 1,
+        "sd": 0,
+        "min": 1,
+        "max": 1
+      },
+      "falsePublished": {
+        "mean": 0,
+        "sd": 0,
+        "min": 0,
+        "max": 0
+      },
+      "medianMinutesToPublishTrue": {
+        "mean": 20.499241218261716,
+        "sd": 0.02512379756810918,
+        "min": 20.451468701171876,
+        "max": 20.5315923828125
+      },
+      "reports": 834.8,
+      "falseShare": 0.11801848896661997,
+      "byKind": {
+        "prank": {
+          "n": 600,
+          "auto_verified": 0,
+          "auto_dismissed": 0,
+          "admin": 600
+        },
+        "mistaken": {
+          "n": 240,
+          "auto_verified": 0,
+          "auto_dismissed": 0,
+          "admin": 240
+        },
+        "coordinated": {
+          "n": 93,
+          "auto_verified": 0,
+          "auto_dismissed": 0,
+          "admin": 93
+        },
+        "flood": {
+          "n": 7415,
+          "auto_verified": 0,
+          "auto_dismissed": 0,
+          "admin": 7415
+        }
+      }
+    },
+    "normal: Corroboration only": {
+      "autoPrecision": {
+        "mean": 0.9901162184745642,
+        "sd": 0.0029281278400223316,
+        "min": 0.9872611464968153,
+        "max": 0.9967462039045553
+      },
+      "autoRecall": {
+        "mean": 0.9583462606224181,
+        "sd": 0.010124367758540625,
+        "min": 0.9367720465890182,
+        "max": 0.9714285714285714
+      },
+      "workloadSaved": {
+        "mean": 0.9534180927654553,
+        "sd": 0.00965577491628302,
+        "min": 0.9393939393939394,
+        "max": 0.9663608562691132
+      },
+      "missedTrueRate": {
+        "mean": 0,
+        "sd": 0,
+        "min": 0,
+        "max": 0
+      },
+      "dismissPrecision": {
+        "mean": 1,
+        "sd": 0,
+        "min": 1,
+        "max": 1
+      },
+      "falsePublished": {
+        "mean": 6.7,
+        "sd": 1.846618531261939,
+        "min": 3,
+        "max": 11
+      },
+      "medianMinutesToPublishTrue": {
+        "mean": 0.5691512935384113,
+        "sd": 0.023836216278121068,
+        "min": 0.53192607421875,
+        "max": 0.6077578531901041
+      },
+      "reports": 834.8,
+      "falseShare": 0.11801848896661997,
+      "byKind": {
+        "prank": {
+          "n": 600,
+          "auto_verified": 1,
+          "auto_dismissed": 592,
+          "admin": 7
+        },
+        "mistaken": {
+          "n": 240,
+          "auto_verified": 2,
+          "auto_dismissed": 195,
+          "admin": 43
+        },
+        "coordinated": {
+          "n": 93,
+          "auto_verified": 64,
+          "auto_dismissed": 0,
+          "admin": 29
+        },
+        "flood": {
+          "n": 7415,
+          "auto_verified": 7112,
+          "auto_dismissed": 0,
+          "admin": 303
+        }
+      }
+    },
+    "normal: Full score (chosen)": {
+      "autoPrecision": {
+        "mean": 0.9998833138856476,
+        "sd": 0.0003500583430571802,
+        "min": 0.9988331388564761,
+        "max": 1
+      },
+      "autoRecall": {
+        "mean": 0.8729871033264454,
+        "sd": 0.05071024584018756,
+        "min": 0.7824175824175824,
+        "max": 0.9448123620309051
+      },
+      "workloadSaved": {
+        "mean": 0.8701109960518856,
+        "sd": 0.044917183804680384,
+        "min": 0.7842942345924453,
+        "max": 0.9348697394789579
+      },
+      "missedTrueRate": {
+        "mean": 0,
+        "sd": 0,
+        "min": 0,
+        "max": 0
+      },
+      "dismissPrecision": {
+        "mean": 1,
+        "sd": 0,
+        "min": 1,
+        "max": 1
+      },
+      "falsePublished": {
+        "mean": 0.1,
+        "sd": 0.30000000000000004,
+        "min": 0,
+        "max": 1
+      },
+      "medianMinutesToPublishTrue": {
+        "mean": 0.6662910758463542,
+        "sd": 0.048220524107617915,
+        "min": 0.6056670328776042,
+        "max": 0.7428140258789062
+      },
+      "reports": 834.8,
+      "falseShare": 0.11801848896661997,
+      "byKind": {
+        "prank": {
+          "n": 600,
+          "auto_verified": 0,
+          "auto_dismissed": 593,
+          "admin": 7
+        },
+        "mistaken": {
+          "n": 240,
+          "auto_verified": 1,
+          "auto_dismissed": 194,
+          "admin": 45
+        },
+        "coordinated": {
+          "n": 93,
+          "auto_verified": 0,
+          "auto_dismissed": 6,
+          "admin": 87
+        },
+        "flood": {
+          "n": 7415,
+          "auto_verified": 6447,
+          "auto_dismissed": 0,
+          "admin": 968
+        }
+      }
+    },
+    "normal: without H (river/rain)": {
+      "autoPrecision": {
+        "mean": 1,
+        "sd": 0,
+        "min": 1,
+        "max": 1
+      },
+      "autoRecall": {
+        "mean": 0.9430217143341004,
+        "sd": 0.011906054734385316,
+        "min": 0.9168053244592346,
+        "max": 0.9593406593406594
+      },
+      "workloadSaved": {
+        "mean": 0.9321986223668363,
+        "sd": 0.010669567697746228,
+        "min": 0.9134199134199135,
+        "max": 0.9453280318091452
+      },
+      "missedTrueRate": {
+        "mean": 0,
+        "sd": 0,
+        "min": 0,
+        "max": 0
+      },
+      "dismissPrecision": {
+        "mean": 1,
+        "sd": 0,
+        "min": 1,
+        "max": 1
+      },
+      "falsePublished": {
+        "mean": 0,
+        "sd": 0,
+        "min": 0,
+        "max": 0
+      },
+      "medianMinutesToPublishTrue": {
+        "mean": 0.5928776961263021,
+        "sd": 0.024054243278277848,
+        "min": 0.5671285115559895,
+        "max": 0.6366684285481771
+      },
+      "reports": 834.8,
+      "falseShare": 0.11801848896661997,
+      "byKind": {
+        "prank": {
+          "n": 600,
+          "auto_verified": 0,
+          "auto_dismissed": 592,
+          "admin": 8
+        },
+        "mistaken": {
+          "n": 240,
+          "auto_verified": 0,
+          "auto_dismissed": 197,
+          "admin": 43
+        },
+        "coordinated": {
+          "n": 93,
+          "auto_verified": 0,
+          "auto_dismissed": 3,
+          "admin": 90
+        },
+        "flood": {
+          "n": 7415,
+          "auto_verified": 6999,
+          "auto_dismissed": 0,
+          "admin": 416
+        }
+      }
+    },
+    "normal: without C (corroboration)": {
+      "autoPrecision": {
+        "mean": 0.9686297590098512,
+        "sd": 0.01638549648023056,
+        "min": 0.9423076923076923,
+        "max": 0.9866666666666667
+      },
+      "autoRecall": {
+        "mean": 0.09682869362262567,
+        "sd": 0.03592965006029804,
+        "min": 0.05384615384615385,
+        "max": 0.17770419426048564
+      },
+      "workloadSaved": {
+        "mean": 0.19754029799547648,
+        "sd": 0.020049395170849593,
+        "min": 0.15192135835567466,
+        "max": 0.221830985915493
+      },
+      "missedTrueRate": {
+        "mean": 0.04985648365219896,
+        "sd": 0.037130608733503496,
+        "min": 0.004008016032064128,
+        "max": 0.11594202898550725
+      },
+      "dismissPrecision": {
+        "mean": 0.6393986296976222,
+        "sd": 0.2101794930286723,
+        "min": 0.34814814814814815,
+        "max": 0.9666666666666667
+      },
+      "falsePublished": {
+        "mean": 2.2,
+        "sd": 1.32664991614216,
+        "min": 1,
+        "max": 5
+      },
+      "medianMinutesToPublishTrue": {
+        "mean": 34.355511280110676,
+        "sd": 0.270123546806323,
+        "min": 33.72692860107422,
+        "max": 34.65856730143229
+      },
+      "reports": 834.8,
+      "falseShare": 0.11801848896661997,
+      "byKind": {
+        "prank": {
+          "n": 600,
+          "auto_verified": 0,
+          "auto_dismissed": 424,
+          "admin": 176
+        },
+        "mistaken": {
+          "n": 240,
+          "auto_verified": 22,
+          "auto_dismissed": 29,
+          "admin": 189
+        },
+        "coordinated": {
+          "n": 93,
+          "auto_verified": 0,
+          "auto_dismissed": 60,
+          "admin": 33
+        },
+        "flood": {
+          "n": 7415,
+          "auto_verified": 709,
+          "auto_dismissed": 387,
+          "admin": 6319
+        }
+      }
+    },
+    "normal: without E (photo EXIF)": {
+      "autoPrecision": {
+        "mean": 0.9998858447488583,
+        "sd": 0.00034246575342466984,
+        "min": 0.9988584474885844,
+        "max": 1
+      },
+      "autoRecall": {
+        "mean": 0.9514168908735325,
+        "sd": 0.012523652928923469,
+        "min": 0.9251247920133111,
+        "max": 0.9679144385026738
+      },
+      "workloadSaved": {
+        "mean": 0.9395648771039962,
+        "sd": 0.011576248736939939,
+        "min": 0.9206349206349207,
+        "max": 0.9541284403669725
+      },
+      "missedTrueRate": {
+        "mean": 0,
+        "sd": 0,
+        "min": 0,
+        "max": 0
+      },
+      "dismissPrecision": {
+        "mean": 1,
+        "sd": 0,
+        "min": 1,
+        "max": 1
+      },
+      "falsePublished": {
+        "mean": 0.1,
+        "sd": 0.30000000000000004,
+        "min": 0,
+        "max": 1
+      },
+      "medianMinutesToPublishTrue": {
+        "mean": 0.5905855480957031,
+        "sd": 0.026505920650680855,
+        "min": 0.5572224568684896,
+        "max": 0.6336879435221354
+      },
+      "reports": 834.8,
+      "falseShare": 0.11801848896661997,
+      "byKind": {
+        "prank": {
+          "n": 600,
+          "auto_verified": 0,
+          "auto_dismissed": 592,
+          "admin": 8
+        },
+        "mistaken": {
+          "n": 240,
+          "auto_verified": 1,
+          "auto_dismissed": 196,
+          "admin": 43
+        },
+        "coordinated": {
+          "n": 93,
+          "auto_verified": 0,
+          "auto_dismissed": 3,
+          "admin": 90
+        },
+        "flood": {
+          "n": 7415,
+          "auto_verified": 7062,
+          "auto_dismissed": 0,
+          "admin": 353
+        }
+      }
+    },
+    "normal: without R (reputation)": {
+      "autoPrecision": {
+        "mean": 0.9998857142857144,
+        "sd": 0.0003428571428571336,
+        "min": 0.9988571428571429,
+        "max": 1
+      },
+      "autoRecall": {
+        "mean": 0.9522708399050164,
+        "sd": 0.01220393601037251,
+        "min": 0.9267886855241264,
+        "max": 0.9692307692307692
+      },
+      "workloadSaved": {
+        "mean": 0.9419646009952098,
+        "sd": 0.011486187141245132,
+        "min": 0.922077922077922,
+        "max": 0.9556574923547401
+      },
+      "missedTrueRate": {
+        "mean": 0,
+        "sd": 0,
+        "min": 0,
+        "max": 0
+      },
+      "dismissPrecision": {
+        "mean": 1,
+        "sd": 0,
+        "min": 1,
+        "max": 1
+      },
+      "falsePublished": {
+        "mean": 0.1,
+        "sd": 0.30000000000000004,
+        "min": 0,
+        "max": 1
+      },
+      "medianMinutesToPublishTrue": {
+        "mean": 0.5863930529785156,
+        "sd": 0.023613413399343024,
+        "min": 0.5544742757161458,
+        "max": 0.6305511108398437
+      },
+      "reports": 834.8,
+      "falseShare": 0.11801848896661997,
+      "byKind": {
+        "prank": {
+          "n": 600,
+          "auto_verified": 0,
+          "auto_dismissed": 595,
+          "admin": 5
+        },
+        "mistaken": {
+          "n": 240,
+          "auto_verified": 1,
+          "auto_dismissed": 204,
+          "admin": 35
+        },
+        "coordinated": {
+          "n": 93,
+          "auto_verified": 0,
+          "auto_dismissed": 6,
+          "admin": 87
+        },
+        "flood": {
+          "n": 7415,
+          "auto_verified": 7068,
+          "auto_dismissed": 0,
+          "admin": 347
+        }
+      }
+    },
+    "hard: Admin reviews all": {
+      "autoPrecision": {
+        "mean": 1,
+        "sd": 0,
+        "min": 1,
+        "max": 1
+      },
+      "autoRecall": {
+        "mean": 0,
+        "sd": 0,
+        "min": 0,
+        "max": 0
+      },
+      "workloadSaved": {
+        "mean": 0,
+        "sd": 0,
+        "min": 0,
+        "max": 0
+      },
+      "missedTrueRate": {
+        "mean": 0,
+        "sd": 0,
+        "min": 0,
+        "max": 0
+      },
+      "dismissPrecision": {
+        "mean": 1,
+        "sd": 0,
+        "min": 1,
+        "max": 1
+      },
+      "falsePublished": {
+        "mean": 0,
+        "sd": 0,
+        "min": 0,
+        "max": 0
+      },
+      "medianMinutesToPublishTrue": {
+        "mean": 20.4985299613444,
+        "sd": 0.01912920891286577,
+        "min": 20.466797794596353,
+        "max": 20.524338732910156
+      },
+      "reports": 1181.4,
+      "falseShare": 0.38240411620117276,
+      "byKind": {
+        "prank": {
+          "n": 3000,
+          "auto_verified": 0,
+          "auto_dismissed": 0,
+          "admin": 3000
+        },
+        "mistaken": {
+          "n": 1000,
+          "auto_verified": 0,
+          "auto_dismissed": 0,
+          "admin": 1000
+        },
+        "flood": {
+          "n": 7415,
+          "auto_verified": 0,
+          "auto_dismissed": 0,
+          "admin": 7415
+        },
+        "coordinated": {
+          "n": 399,
+          "auto_verified": 0,
+          "auto_dismissed": 0,
+          "admin": 399
+        }
+      }
+    },
+    "hard: Corroboration only": {
+      "autoPrecision": {
+        "mean": 0.9537571909955617,
+        "sd": 0.015966473370417438,
+        "min": 0.9276315789473685,
+        "max": 0.9752229930624381
+      },
+      "autoRecall": {
+        "mean": 0.9586160625898389,
+        "sd": 0.009694484421842385,
+        "min": 0.9384359400998337,
+        "max": 0.9714285714285714
+      },
+      "workloadSaved": {
+        "mean": 0.9058229885725847,
+        "sd": 0.012415308049387907,
+        "min": 0.8776595744680851,
+        "max": 0.9222222222222223
+      },
+      "missedTrueRate": {
+        "mean": 0,
+        "sd": 0,
+        "min": 0,
+        "max": 0
+      },
+      "dismissPrecision": {
+        "mean": 1,
+        "sd": 0,
+        "min": 1,
+        "max": 1
+      },
+      "falsePublished": {
+        "mean": 31.9,
+        "sd": 6.331666447310692,
+        "min": 24,
+        "max": 44
+      },
+      "medianMinutesToPublishTrue": {
+        "mean": 0.5686134118652344,
+        "sd": 0.01613937828805942,
+        "min": 0.5380438191731771,
+        "max": 0.5978358032226563
+      },
+      "reports": 1181.4,
+      "falseShare": 0.38240411620117276,
+      "byKind": {
+        "prank": {
+          "n": 3000,
+          "auto_verified": 8,
+          "auto_dismissed": 2922,
+          "admin": 70
+        },
+        "mistaken": {
+          "n": 1000,
+          "auto_verified": 48,
+          "auto_dismissed": 363,
+          "admin": 589
+        },
+        "flood": {
+          "n": 7415,
+          "auto_verified": 7114,
+          "auto_dismissed": 0,
+          "admin": 301
+        },
+        "coordinated": {
+          "n": 399,
+          "auto_verified": 263,
+          "auto_dismissed": 0,
+          "admin": 136
+        }
+      }
+    },
+    "hard: Full score (chosen)": {
+      "autoPrecision": {
+        "mean": 0.9985954130314301,
+        "sd": 0.0024148435795882986,
+        "min": 0.991869918699187,
+        "max": 1
+      },
+      "autoRecall": {
+        "mean": 0.8700648513595963,
+        "sd": 0.04969973689884001,
+        "min": 0.7857142857142857,
+        "max": 0.9448123620309051
+      },
+      "workloadSaved": {
+        "mean": 0.8256122931522241,
+        "sd": 0.03031521884272811,
+        "min": 0.7762962962962963,
+        "max": 0.8775964391691394
+      },
+      "missedTrueRate": {
+        "mean": 0,
+        "sd": 0,
+        "min": 0,
+        "max": 0
+      },
+      "dismissPrecision": {
+        "mean": 1,
+        "sd": 0,
+        "min": 1,
+        "max": 1
+      },
+      "falsePublished": {
+        "mean": 0.8,
+        "sd": 1.2489995996796797,
+        "min": 0,
+        "max": 4
+      },
+      "medianMinutesToPublishTrue": {
+        "mean": 0.6569858463541667,
+        "sd": 0.05139891226730941,
+        "min": 0.5882731323242187,
+        "max": 0.7566804728190104
+      },
+      "reports": 1181.4,
+      "falseShare": 0.38240411620117276,
+      "byKind": {
+        "prank": {
+          "n": 3000,
+          "auto_verified": 2,
+          "auto_dismissed": 2936,
+          "admin": 62
+        },
+        "mistaken": {
+          "n": 1000,
+          "auto_verified": 6,
+          "auto_dismissed": 373,
+          "admin": 621
+        },
+        "flood": {
+          "n": 7415,
+          "auto_verified": 6428,
+          "auto_dismissed": 0,
+          "admin": 987
+        },
+        "coordinated": {
+          "n": 399,
+          "auto_verified": 0,
+          "auto_dismissed": 6,
+          "admin": 393
+        }
+      }
+    },
+    "hard: without H (river/rain)": {
+      "autoPrecision": {
+        "mean": 0.9976685095188168,
+        "sd": 0.002963134620185756,
+        "min": 0.9910554561717353,
+        "max": 1
+      },
+      "autoRecall": {
+        "mean": 0.9404720819110965,
+        "sd": 0.01034282296372276,
+        "min": 0.9217970049916805,
+        "max": 0.9571428571428572
+      },
+      "workloadSaved": {
+        "mean": 0.870321354209984,
+        "sd": 0.01471382873808219,
+        "min": 0.847872340425532,
+        "max": 0.8918518518518519
+      },
+      "missedTrueRate": {
+        "mean": 0,
+        "sd": 0,
+        "min": 0,
+        "max": 0
+      },
+      "dismissPrecision": {
+        "mean": 1,
+        "sd": 0,
+        "min": 1,
+        "max": 1
+      },
+      "falsePublished": {
+        "mean": 1.5,
+        "sd": 1.9621416870348585,
+        "min": 0,
+        "max": 5
+      },
+      "medianMinutesToPublishTrue": {
+        "mean": 0.594140557047526,
+        "sd": 0.019569134485819067,
+        "min": 0.5657630615234375,
+        "max": 0.6304490641276042
+      },
+      "reports": 1181.4,
+      "falseShare": 0.38240411620117276,
+      "byKind": {
+        "prank": {
+          "n": 3000,
+          "auto_verified": 5,
+          "auto_dismissed": 2928,
+          "admin": 67
+        },
+        "mistaken": {
+          "n": 1000,
+          "auto_verified": 10,
+          "auto_dismissed": 379,
+          "admin": 611
+        },
+        "flood": {
+          "n": 7415,
+          "auto_verified": 6979,
+          "auto_dismissed": 0,
+          "admin": 436
+        },
+        "coordinated": {
+          "n": 399,
+          "auto_verified": 0,
+          "auto_dismissed": 4,
+          "admin": 395
+        }
+      }
+    },
+    "hard: without C (corroboration)": {
+      "autoPrecision": {
+        "mean": 0.8766553183840736,
+        "sd": 0.050936596504110344,
+        "min": 0.7727272727272727,
+        "max": 0.9508196721311475
+      },
+      "autoRecall": {
+        "mean": 0.09504730877775922,
+        "sd": 0.03545480863874409,
+        "min": 0.051648351648351645,
+        "max": 0.17218543046357615
+      },
+      "workloadSaved": {
+        "mean": 0.3073941623997305,
+        "sd": 0.030124760358144084,
+        "min": 0.25068306010928965,
+        "max": 0.3491891891891892
+      },
+      "missedTrueRate": {
+        "mean": 0.05309785818712605,
+        "sd": 0.03722841475381773,
+        "min": 0.006012024048096192,
+        "max": 0.11857707509881422
+      },
+      "dismissPrecision": {
+        "mean": 0.8634224852901393,
+        "sd": 0.0948320164156885,
+        "min": 0.7286585365853658,
+        "max": 0.9886363636363636
+      },
+      "falsePublished": {
+        "mean": 8.9,
+        "sd": 3.176476034853718,
+        "min": 3,
+        "max": 14
+      },
+      "medianMinutesToPublishTrue": {
+        "mean": 34.419031832682286,
+        "sd": 0.39597621897004,
+        "min": 33.3770931233724,
+        "max": 34.976002266438805
+      },
+      "reports": 1181.4,
+      "falseShare": 0.38240411620117276,
+      "byKind": {
+        "prank": {
+          "n": 3000,
+          "auto_verified": 0,
+          "auto_dismissed": 2100,
+          "admin": 900
+        },
+        "mistaken": {
+          "n": 1000,
+          "auto_verified": 89,
+          "auto_dismissed": 66,
+          "admin": 845
+        },
+        "flood": {
+          "n": 7415,
+          "auto_verified": 693,
+          "auto_dismissed": 412,
+          "admin": 6310
+        },
+        "coordinated": {
+          "n": 399,
+          "auto_verified": 0,
+          "auto_dismissed": 222,
+          "admin": 177
+        }
+      }
+    },
+    "hard: without E (photo EXIF)": {
+      "autoPrecision": {
+        "mean": 0.9920699985290413,
+        "sd": 0.007890289309409573,
+        "min": 0.9753086419753086,
+        "max": 1
+      },
+      "autoRecall": {
+        "mean": 0.9504165345105049,
+        "sd": 0.014027958658164521,
+        "min": 0.9201331114808652,
+        "max": 0.9679144385026738
+      },
+      "workloadSaved": {
+        "mean": 0.8788755593829908,
+        "sd": 0.01674470311791398,
+        "min": 0.8553191489361702,
+        "max": 0.9037037037037037
+      },
+      "missedTrueRate": {
+        "mean": 0,
+        "sd": 0,
+        "min": 0,
+        "max": 0
+      },
+      "dismissPrecision": {
+        "mean": 1,
+        "sd": 0,
+        "min": 1,
+        "max": 1
+      },
+      "falsePublished": {
+        "mean": 5.2,
+        "sd": 5.055689863905815,
+        "min": 0,
+        "max": 14
+      },
+      "medianMinutesToPublishTrue": {
+        "mean": 0.5916039506022134,
+        "sd": 0.02049601097706618,
+        "min": 0.5657630615234375,
+        "max": 0.6337132649739583
+      },
+      "reports": 1181.4,
+      "falseShare": 0.38240411620117276,
+      "byKind": {
+        "prank": {
+          "n": 3000,
+          "auto_verified": 6,
+          "auto_dismissed": 2925,
+          "admin": 69
+        },
+        "mistaken": {
+          "n": 1000,
+          "auto_verified": 23,
+          "auto_dismissed": 371,
+          "admin": 606
+        },
+        "flood": {
+          "n": 7415,
+          "auto_verified": 7057,
+          "auto_dismissed": 0,
+          "admin": 358
+        },
+        "coordinated": {
+          "n": 399,
+          "auto_verified": 23,
+          "auto_dismissed": 4,
+          "admin": 372
+        }
+      }
+    },
+    "hard: without R (reputation)": {
+      "autoPrecision": {
+        "mean": 0.9957502319495454,
+        "sd": 0.0076094404682652585,
+        "min": 0.9738219895287958,
+        "max": 1
+      },
+      "autoRecall": {
+        "mean": 0.9521044450470473,
+        "sd": 0.012321439019565082,
+        "min": 0.9284525790349417,
+        "max": 0.9692307692307692
+      },
+      "workloadSaved": {
+        "mean": 0.8872964516103158,
+        "sd": 0.012789472460517735,
+        "min": 0.8671128107074569,
+        "max": 0.9059259259259259
+      },
+      "missedTrueRate": {
+        "mean": 0,
+        "sd": 0,
+        "min": 0,
+        "max": 0
+      },
+      "dismissPrecision": {
+        "mean": 1,
+        "sd": 0,
+        "min": 1,
+        "max": 1
+      },
+      "falsePublished": {
+        "mean": 2.6,
+        "sd": 4.431703961232068,
+        "min": 0,
+        "max": 15
+      },
+      "medianMinutesToPublishTrue": {
+        "mean": 0.5856429276529947,
+        "sd": 0.01896948490259184,
+        "min": 0.5566056030273437,
+        "max": 0.6226025472005209
+      },
+      "reports": 1181.4,
+      "falseShare": 0.38240411620117276,
+      "byKind": {
+        "prank": {
+          "n": 3000,
+          "auto_verified": 4,
+          "auto_dismissed": 2954,
+          "admin": 42
+        },
+        "mistaken": {
+          "n": 1000,
+          "auto_verified": 14,
+          "auto_dismissed": 444,
+          "admin": 542
+        },
+        "flood": {
+          "n": 7415,
+          "auto_verified": 7068,
+          "auto_dismissed": 0,
+          "admin": 347
+        },
+        "coordinated": {
+          "n": 399,
+          "auto_verified": 8,
+          "auto_dismissed": 9,
+          "admin": 382
+        }
+      }
+    }
+  },
+  "tauSweep": [
+    {
+      "tauHigh": 0.5,
+      "autoPrecision": 0.9451269967019087,
+      "autoRecall": 0.9645658705481974,
+      "workloadSaved": 0.950345389170141,
+      "missedTrueRate": 0
+    },
+    {
+      "tauHigh": 0.55,
+      "autoPrecision": 0.9562586640140566,
+      "autoRecall": 0.9623814981864369,
+      "workloadSaved": 0.9416930019897632,
+      "missedTrueRate": 0
+    },
+    {
+      "tauHigh": 0.6,
+      "autoPrecision": 0.9686782618148883,
+      "autoRecall": 0.9614612145406648,
+      "workloadSaved": 0.9333639302151461,
+      "missedTrueRate": 0
+    },
+    {
+      "tauHigh": 0.65,
+      "autoPrecision": 0.9827750387091825,
+      "autoRecall": 0.9579337946563875,
+      "workloadSaved": 0.9222178366760169,
+      "missedTrueRate": 0
+    },
+    {
+      "tauHigh": 0.7,
+      "autoPrecision": 0.9966929171255948,
+      "autoRecall": 0.9507590621311959,
+      "workloadSaved": 0.909246290210606,
+      "missedTrueRate": 0
+    },
+    {
+      "tauHigh": 0.75,
+      "autoPrecision": 0.9992393634585388,
+      "autoRecall": 0.8715259773430206,
+      "workloadSaved": 0.8478616446020547,
+      "missedTrueRate": 0
+    },
+    {
+      "tauHigh": 0.8,
+      "autoPrecision": 1,
+      "autoRecall": 0.596798757001198,
+      "workloadSaved": 0.641510907886511,
+      "missedTrueRate": 0
+    },
+    {
+      "tauHigh": 0.85,
+      "autoPrecision": 1,
+      "autoRecall": 0.3083732812126744,
+      "workloadSaved": 0.42502699490518864,
+      "missedTrueRate": 0
+    },
+    {
+      "tauHigh": 0.9,
+      "autoPrecision": 1,
+      "autoRecall": 0.08161623143204598,
+      "workloadSaved": 0.255499305854355,
+      "missedTrueRate": 0
+    },
+    {
+      "tauHigh": 0.95,
+      "autoPrecision": 1,
+      "autoRecall": 0.0061745414509007165,
+      "workloadSaved": 0.19908492233642722,
+      "missedTrueRate": 0
+    }
+  ]
+}

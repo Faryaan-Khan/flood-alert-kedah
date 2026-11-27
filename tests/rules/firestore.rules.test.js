@@ -200,3 +200,25 @@ describe('reference data', () => {
     await assertSucceeds(setDoc(doc(as(ADMIN), 'reliefCentres/c1'), { name: 'x' }));
   });
 });
+
+describe('street-level alerts, devices and stations', () => {
+  it('admins can publish an alert targeted at geohash cells', async () => {
+    await assertSucceeds(setDoc(doc(as(ADMIN), 'alerts/cells'), alert(ADMIN, { cells: ['w1ztbx', 'w1ztbz'], strategy: 'cell', center: { lat: 6.12, lng: 100.37 }, radiusKm: 1 })));
+  });
+  it('rejects too many cells and unknown strategies', async () => {
+    const many = Array.from({ length: 61 }, (_, i) => `c${i}`);
+    await assertFails(setDoc(doc(as(ADMIN), 'alerts/many'), alert(ADMIN, { cells: many })));
+    await assertFails(setDoc(doc(as(ADMIN), 'alerts/strat'), alert(ADMIN, { strategy: 'smoke-signals' })));
+  });
+  it('the device registry is server-only', async () => {
+    await assertFails(setDoc(doc(as(BOB), 'devices/x'), { token: 'abc', cell: 'w1ztbx' }));
+    await assertFails(getDoc(doc(as(ADMIN), 'devices/x')));
+  });
+  it('river stations are public to read, admin to write', async () => {
+    await assertSucceeds(getDoc(doc(anon(), 'stations/s1')));
+    await assertFails(setDoc(doc(as(BOB), 'stationReadings/r1'), { stationId: 's1', ts: 1, levelM: 9 }));
+  });
+  it('a photo may carry its original EXIF block', async () => {
+    await assertSucceeds(setDoc(doc(as(ALICE), 'reportPhotos/alice-pending'), { uid: ALICE, data: 'data:image/jpeg;base64,AAAA', exif: '/+EAGEV4aWYAAE1N' }));
+  });
+});

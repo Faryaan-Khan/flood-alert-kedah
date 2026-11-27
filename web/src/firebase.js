@@ -38,4 +38,7 @@ if (useEmulators) {
 
 export const dispatcherUrl = (env.VITE_DISPATCHER_URL || 'http://localhost:8787').replace(/\/$/, '');
 export const vapidKey = env.VITE_FIREBASE_VAPID_KEY;
+// 'trigger': production Cloud Functions react to new reports/alerts, so the app
+// does not call the dispatcher itself. 'client' (default): free demo with the Worker.
+export const dispatchByTrigger = env.VITE_DISPATCH_MODE === 'trigger';
 export const pushConfigured = !useEmulators && Boolean(vapidKey && config.messagingSenderId);

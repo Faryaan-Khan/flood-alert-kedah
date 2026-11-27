@@ -1,0 +1,338 @@
+[
+  {
+    "id": "sample-kota-setar-1",
+    "name": "SAMPLE station Kota Setar 1",
+    "district": "kota-setar",
+    "lat": 6.13443,
+    "lng": 100.32817,
+    "baseLevelM": 2.7,
+    "thresholds": {
+      "alert": 3.7,
+      "warning": 4.3,
+      "danger": 4.9
+    },
+    "sample": true
+  },
+  {
+    "id": "sample-kota-setar-2",
+    "name": "SAMPLE station Kota Setar 2",
+    "district": "kota-setar",
+    "lat": 6.16054,
+    "lng": 100.38819,
+    "baseLevelM": 2.05,
+    "thresholds": {
+      "alert": 3.05,
+      "warning": 3.65,
+      "danger": 4.25
+    },
+    "sample": true
+  },
+  {
+    "id": "sample-kubang-pasu-1",
+    "name": "SAMPLE station Kubang Pasu 1",
+    "district": "kubang-pasu",
+    "lat": 6.24798,
+    "lng": 100.40093,
+    "baseLevelM": 2.73,
+    "thresholds": {
+      "alert": 3.73,
+      "warning": 4.33,
+      "danger": 4.93
+    },
+    "sample": true
+  },
+  {
+    "id": "sample-kubang-pasu-2",
+    "name": "SAMPLE station Kubang Pasu 2",
+    "district": "kubang-pasu",
+    "lat": 6.30529,
+    "lng": 100.42102,
+    "baseLevelM": 2.76,
+    "thresholds": {
+      "alert": 3.76,
+      "warning": 4.36,
+      "danger": 4.96
+    },
+    "sample": true
+  },
+  {
+    "id": "sample-padang-terap-1",
+    "name": "SAMPLE station Padang Terap 1",
+    "district": "padang-terap",
+    "lat": 6.29889,
+    "lng": 100.59459,
+    "baseLevelM": 1.39,
+    "thresholds": {
+      "alert": 2.39,
+      "warning": 2.99,
+      "danger": 3.59
+    },
+    "sample": true
+  },
+  {
+    "id": "sample-padang-terap-2",
+    "name": "SAMPLE station Padang Terap 2",
+    "district": "padang-terap",
+    "lat": 6.21961,
+    "lng": 100.59612,
+    "baseLevelM": 2.22,
+    "thresholds": {
+      "alert": 3.22,
+      "warning": 3.82,
+      "danger": 4.42
+    },
+    "sample": true
+  },
+  {
+    "id": "sample-pokok-sena-1",
+    "name": "SAMPLE station Pokok Sena 1",
+    "district": "pokok-sena",
+    "lat": 6.17261,
+    "lng": 100.5187,
+    "baseLevelM": 2.67,
+    "thresholds": {
+      "alert": 3.67,
+      "warning": 4.27,
+      "danger": 4.87
+    },
+    "sample": true
+  },
+  {
+    "id": "sample-pokok-sena-2",
+    "name": "SAMPLE station Pokok Sena 2",
+    "district": "pokok-sena",
+    "lat": 6.16527,
+    "lng": 100.51174,
+    "baseLevelM": 1.06,
+    "thresholds": {
+      "alert": 2.06,
+      "warning": 2.66,
+      "danger": 3.26
+    },
+    "sample": true
+  },
+  {
+    "id": "sample-pendang-1",
+    "name": "SAMPLE station Pendang 1",
+    "district": "pendang",
+    "lat": 6.00661,
+    "lng": 100.50292,
+    "baseLevelM": 1.37,
+    "thresholds": {
+      "alert": 2.37,
+      "warning": 2.97,
+      "danger": 3.57
+    },
+    "sample": true
+  },
+  {
+    "id": "sample-pendang-2",
+    "name": "SAMPLE station Pendang 2",
+    "district": "pendang",
+    "lat": 5.9869,
+    "lng": 100.4299,
+    "baseLevelM": 1.05,
+    "thresholds": {
+      "alert": 2.05,
+      "warning": 2.65,
+      "danger": 3.25
+    },
+    "sample": true
+  },
+  {
+    "id": "sample-yan-1",
+    "name": "SAMPLE station Yan 1",
+    "district": "yan",
+    "lat": 5.78115,
+    "lng": 100.38739,
+    "baseLevelM": 1.98,
+    "thresholds": {
+      "alert": 2.98,
+      "warning": 3.58,
+      "danger": 4.18
+    },
+    "sample": true
+  },
+  {
+    "id": "sample-yan-2",
+    "name": "SAMPLE station Yan 2",
+    "district": "yan",
+    "lat": 5.84423,
+    "lng": 100.3544,
+    "baseLevelM": 1.9,
+    "thresholds": {
+      "alert": 2.9,
+      "warning": 3.5,
+      "danger": 4.1
+    },
+    "sample": true
+  },
+  {
+    "id": "sample-kuala-muda-1",
+    "name": "SAMPLE station Kuala Muda 1",
+    "district": "kuala-muda",
+    "lat": 5.65033,
+    "lng": 100.49794,
+    "baseLevelM": 2.11,
+    "thresholds": {
+      "alert": 3.11,
+      "warning": 3.71,
+      "danger": 4.31
+    },
+    "sample": true
+  },
+  {
+    "id": "sample-kuala-muda-2",
+    "name": "SAMPLE station Kuala Muda 2",
+    "district": "kuala-muda",
+    "lat": 5.6889,
+    "lng": 100.48927,
+    "baseLevelM": 2.29,
+    "thresholds": {
+      "alert": 3.29,
+      "warning": 3.89,
+      "danger": 4.49
+    },
+    "sample": true
+  },
+  {
+    "id": "sample-sik-1",
+    "name": "SAMPLE station Sik 1",
+    "district": "sik",
+    "lat": 5.83844,
+    "lng": 100.7298,
+    "baseLevelM": 2.48,
+    "thresholds": {
+      "alert": 3.48,
+      "warning": 4.08,
+      "danger": 4.68
+    },
+    "sample": true
+  },
+  {
+    "id": "sample-sik-2",
+    "name": "SAMPLE station Sik 2",
+    "district": "sik",
+    "lat": 5.81247,
+    "lng": 100.68786,
+    "baseLevelM": 1.41,
+    "thresholds": {
+      "alert": 2.41,
+      "warning": 3.01,
+      "danger": 3.61
+    },
+    "sample": true
+  },
+  {
+    "id": "sample-baling-1",
+    "name": "SAMPLE station Baling 1",
+    "district": "baling",
+    "lat": 5.70488,
+    "lng": 100.90929,
+    "baseLevelM": 1.15,
+    "thresholds": {
+      "alert": 2.15,
+      "warning": 2.75,
+      "danger": 3.35
+    },
+    "sample": true
+  },
+  {
+    "id": "sample-baling-2",
+    "name": "SAMPLE station Baling 2",
+    "district": "baling",
+    "lat": 5.63703,
+    "lng": 100.89846,
+    "baseLevelM": 2.39,
+    "thresholds": {
+      "alert": 3.39,
+      "warning": 3.99,
+      "danger": 4.59
+    },
+    "sample": true
+  },
+  {
+    "id": "sample-kulim-1",
+    "name": "SAMPLE station Kulim 1",
+    "district": "kulim",
+    "lat": 5.39244,
+    "lng": 100.60638,
+    "baseLevelM": 2.89,
+    "thresholds": {
+      "alert": 3.89,
+      "warning": 4.49,
+      "danger": 5.09
+    },
+    "sample": true
+  },
+  {
+    "id": "sample-kulim-2",
+    "name": "SAMPLE station Kulim 2",
+    "district": "kulim",
+    "lat": 5.35236,
+    "lng": 100.59524,
+    "baseLevelM": 1.27,
+    "thresholds": {
+      "alert": 2.27,
+      "warning": 2.87,
+      "danger": 3.47
+    },
+    "sample": true
+  },
+  {
+    "id": "sample-bandar-baharu-1",
+    "name": "SAMPLE station Bandar Baharu 1",
+    "district": "bandar-baharu",
+    "lat": 5.2138,
+    "lng": 100.51094,
+    "baseLevelM": 1.72,
+    "thresholds": {
+      "alert": 2.72,
+      "warning": 3.32,
+      "danger": 3.92
+    },
+    "sample": true
+  },
+  {
+    "id": "sample-bandar-baharu-2",
+    "name": "SAMPLE station Bandar Baharu 2",
+    "district": "bandar-baharu",
+    "lat": 5.18765,
+    "lng": 100.46435,
+    "baseLevelM": 2.8,
+    "thresholds": {
+      "alert": 3.8,
+      "warning": 4.4,
+      "danger": 5
+    },
+    "sample": true
+  },
+  {
+    "id": "sample-langkawi-1",
+    "name": "SAMPLE station Langkawi 1",
+    "district": "langkawi",
+    "lat": 6.30216,
+    "lng": 99.84713,
+    "baseLevelM": 2.87,
+    "thresholds": {
+      "alert": 3.87,
+      "warning": 4.47,
+      "danger": 5.07
+    },
+    "sample": true
+  },
+  {
+    "id": "sample-langkawi-2",
+    "name": "SAMPLE station Langkawi 2",
+    "district": "langkawi",
+    "lat": 6.28944,
+    "lng": 99.84229,
+    "baseLevelM": 1.36,
+    "thresholds": {
+      "alert": 2.36,
+      "warning": 2.96,
+      "danger": 3.56
+    },
+    "sample": true
+  }
+]

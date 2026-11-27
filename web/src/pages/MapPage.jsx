@@ -1,9 +1,11 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { MapContainer, TileLayer, CircleMarker, Circle, Popup, useMap } from 'react-leaflet';
+import { MapContainer, TileLayer, CircleMarker, Circle, Rectangle, Polyline, Popup, useMap } from 'react-leaflet';
 import { useCentres, useDistricts, useVerifiedReports, timeAgo } from '../data.js';
 import { useI18n } from '../i18n.jsx';
-import { rankCentres, directionsLinks } from '../lib/geo.js';
+import { rankCentres, directionsLinks } from '@shared/geo.js';
+import { bounds, encode, MAP_PRECISION } from '@shared/geohash.js';
+import { chooseSafeRoute, fetchRoutes } from '@shared/routing.js';
 import { dispatcherUrl } from '../firebase.js';
 
 const KEDAH = [5.95, 100.55];
@@ -26,6 +28,23 @@ export default function MapPage({ alerts }) {
   const [me, setMe] = useState(null);
   const [locState, setLocState] = useState('idle');
   const [target, setTarget] = useState(null);
+  const [route, setRoute] = useState(null);
+  const floodedCells = useMemo(() => new Set(reports.map((r) => r.gh7 ?? encode(r.lat, r.lng, MAP_PRECISION))), [reports]);
+
+  // Shortest route to one of the two nearest open centres that avoids every
+  // ~150 m cell with a verified flood report.
+  const safeRoute = async () => {
+    if (!me) return;
+    setRoute({ loading: true });
+    try {
+      const open = ranked.filter((c) => c.status !== 'full' && c.status !== 'closed').slice(0, 2);
+      const candidates = (await Promise.all(open.map((c) => fetchRoutes(me, c).catch(() => [])))).flat();
+      const best = chooseSafeRoute(candidates, floodedCells);
+      setRoute(best ? { ...best, avoided: floodedCells.size } : { error: true });
+    } catch {
+      setRoute({ error: true });
+    }
+  };
   const [params] = useSearchParams();
 
   const districtById = useMemo(() => Object.fromEntries(districts.map((d) => [d.id, d])), [districts]);
@@ -88,6 +107,19 @@ export default function MapPage({ alerts }) {
             {locState === 'locating' ? t('locating') : t('findNearest')}
           </button>
           {locState === 'denied' && <p className="error">{t('locationDenied')}</p>}
+          {me && ranked.length > 0 && (
+            <button className="btn btn-primary" onClick={safeRoute} disabled={route?.loading} style={{ marginTop: '0.5rem' }}>
+              {t('safeRoute')}
+            </button>
+          )}
+          {route?.route && (
+            <p className={route.blocked ? 'warn small' : 'ok small'}>
+              {route.route.centre.name}: {t('routeVia', { km: (route.route.distanceM / 1000).toFixed(1), min: Math.round(route.route.durationS / 60) })}
+              <br />
+              {route.blocked ? t('routeBlocked') : t('routeSafe', { n: route.avoided })}
+            </p>
+          )}
+          {route?.error && <p className="error small">{t('error', { err: 'routing' })}</p>}
           <ol className="centre-list">
             {ranked.map((c) => {
               const links = directionsLinks(c);
@@ -137,9 +169,37 @@ export default function MapPage({ alerts }) {
           />
           <FlyTo target={target} />
 
+          {alerts.flatMap((a) =>
+            (a.cells ?? []).map((c) => {
+              const b = bounds(c);
+              return (
+                <Rectangle
+                  key={`${a.id}-${c}`}
+                  bounds={[
+                    [b.south, b.west],
+                    [b.north, b.east],
+                  ]}
+                  pathOptions={{ color: SEV_COLOR[a.severity], weight: 1, fillOpacity: 0.25 }}
+                >
+                  <Popup>
+                    <strong>{a.title}</strong>
+                    <br />
+                    {t(`severity_${a.severity}`)}
+                  </Popup>
+                </Rectangle>
+              );
+            }),
+          )}
+          {route?.route && (
+            <Polyline
+              positions={route.route.coords.map(([lng, lat]) => [lat, lng])}
+              pathOptions={{ color: route.blocked ? '#c0392b' : '#0b5cad', weight: 5, opacity: 0.85 }}
+            />
+          )}
+
           {alerts.map((a) => {
             const d = districtById[a.district];
-            if (!d) return null;
+            if (!d || a.cells?.length) return null;
             return (
               <Circle
                 key={a.id}

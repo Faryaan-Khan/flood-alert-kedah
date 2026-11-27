@@ -1,4 +1,11 @@
-# Deployment (free plans only)
+# Deployment
+
+There are two ways to run the system ([architecture](architecture.md#two-deployment-profiles-one-core)):
+
+- **Production (Firebase Blaze, pay-as-you-go):** Cloud Functions handle scoring, fan-out, the schedule and the API. See [Production profile](#production-profile-blaze) at the end.
+- **Free demo (Firebase Spark + Cloudflare Workers):** everything below.
+
+## Free demo
 
 The live system uses two free accounts: a **Firebase project on the Spark plan** (no card needed) and a **Cloudflare account on the Workers free plan**. Nothing here requires billing.
 
@@ -63,7 +70,7 @@ The app is now live at `https://<project>.web.app`.
 FIREBASE_PROJECT_ID=<project> GOOGLE_APPLICATION_CREDENTIALS=/path/key.json npm run seed
 ```
 
-This writes the 12 Kedah districts and the **sample** relief centres. Replace the sample centres with confirmed ones before real use (edit `scripts/data/kedah.js` or the documents in the console). Demo accounts and demo reports are never created on a live project.
+This writes the 12 Kedah districts and the **sample** relief centres. Load the SAMPLE river stations with `node scripts/hydro-replay.mjs` (same variables); replace it with a live adapter when a data source is agreed with JPS. Replace the sample centres with confirmed ones before real use (edit `scripts/data/kedah.js` or the documents in the console). Demo accounts and demo reports are never created on a live project.
 
 ## 6. Make yourself admin
 
@@ -90,3 +97,20 @@ In the Google Cloud console → APIs & Services → Credentials, restrict the br
 | Cloudflare Workers | 100k requests/day | one per alert, one per subscription, feeds cached 30 s |
 
 When a limit is reached, Spark stops serving that resource until the next day rather than charging. For a large rollout, switching the Firebase project to Blaze keeps the same code.
+
+## Production profile (Blaze)
+
+1. Upgrade the Firebase project to **Blaze** and set a budget alert in Google Cloud Billing.
+2. `cd functions && npm install`
+3. Deploy rules, indexes and functions (the predeploy step copies `shared/`, `server/` and the API handler into `functions/lib/`):
+
+   ```bash
+   firebase deploy --only firestore,functions --project prod
+   ```
+
+   This creates `assessOnReport` and `dispatchOnAlert` (Firestore triggers), `sweep` (every 10 minutes) and `api` (HTTPS) in `asia-southeast1`. They use the functions' own service account; no key file is needed. Give that account the *Firebase Cloud Messaging Admin* role.
+4. Build the web app with `VITE_DISPATCH_MODE=trigger` and `VITE_DISPATCHER_URL=<api function URL>`, then deploy hosting.
+5. Optional environment variables for the functions: `APP_URL`, `ALLOWED_ORIGINS`, `CAP_STATUS`, `DEFAULT_FANOUT`.
+
+The cost per alert of each fan-out strategy is analysed in [`results/README.md`](../results/README.md#alert-fan-out).
+

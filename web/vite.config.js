@@ -1,7 +1,12 @@
-import react from '@vitejs/plugin-react'
-import { defineConfig } from 'vite'
+import { fileURLToPath } from 'node:url';
+import react from '@vitejs/plugin-react';
+import { defineConfig } from 'vite';
 
-// https://vite.dev/config/
+const shared = fileURLToPath(new URL('../shared', import.meta.url));
+
 export default defineConfig({
   plugins: [react()],
-})
+  resolve: { alias: { '@shared': shared } },
+  server: { fs: { allow: ['..'] } },
+  build: { chunkSizeWarningLimit: 1200 },
+});

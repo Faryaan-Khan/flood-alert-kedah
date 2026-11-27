@@ -1,0 +1,4 @@
+strategy,usdPerAlertMean,usdPer1000AlertsMean,usdPerAlertP95,invocationsMean,firestoreReadsMean,fcmSendsMean
+district,0.000003,0.003168,0.000003,1,0,1
+cell,0.000004,0.00351,0.000004,1,0,3.975
+device,0.000272,0.271502,0.0006,3.025,770.3625,770.3625

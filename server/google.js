@@ -37,8 +37,23 @@ async function importPrivateKey(pem) {
   return crypto.subtle.importKey('pkcs8', der, { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' }, false, ['sign']);
 }
 
+/**
+ * OAuth access token. `serviceAccount` is either a service-account JSON
+ * object (Cloudflare Worker, scripts) or the string 'metadata' (Cloud
+ * Functions / Cloud Run, where the runtime's own identity is used).
+ */
 export async function getAccessToken(serviceAccount) {
   const now = Math.floor(Date.now() / 1000);
+  if (serviceAccount === 'metadata') {
+    if (cachedToken?.email === 'metadata' && cachedToken.exp - 60 > now) return cachedToken.token;
+    const res = await fetch('http://metadata.google.internal/computeMetadata/v1/instance/service-accounts/default/token', {
+      headers: { 'Metadata-Flavor': 'Google' },
+    });
+    if (!res.ok) throw new Error(`Metadata token request failed: ${res.status}`);
+    const json = await res.json();
+    cachedToken = { token: json.access_token, exp: now + json.expires_in, email: 'metadata' };
+    return cachedToken.token;
+  }
   if (cachedToken && cachedToken.email === serviceAccount.client_email && cachedToken.exp - 60 > now) {
     return cachedToken.token;
   }
@@ -199,9 +214,10 @@ export class Firestore {
 // Firebase Cloud Messaging (HTTP v1) and topic management
 // ---------------------------------------------------------------------------
 
-export async function sendFcm(projectId, serviceAccount, message) {
-  const token = await getAccessToken(serviceAccount);
-  const res = await fetch(`https://fcm.googleapis.com/v1/projects/${projectId}/messages:send`, {
+export async function sendFcm(projectId, serviceAccount, message, { baseUrl = 'https://fcm.googleapis.com' } = {}) {
+  // A mock base URL (load tests) needs no credentials.
+  const token = baseUrl === 'https://fcm.googleapis.com' ? await getAccessToken(serviceAccount) : 'mock';
+  const res = await fetch(`${baseUrl}/v1/projects/${projectId}/messages:send`, {
     method: 'POST',
     headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' },
     body: JSON.stringify({ message }),

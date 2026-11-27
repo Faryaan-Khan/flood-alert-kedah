@@ -7,17 +7,21 @@
 // what is stored) and pushes it to the district's FCM topic.
 //
 // Routes
-//   POST /notify       { alertId }                    admin only
-//   POST /subscribe    { token, district, previous? } any signed-in user
+//   POST /notify       { alertId, strategy? }          admin only; strategy: district | cell | device
+//   POST /subscribe    { token, district, lat?, lng? } signed-in user; registers device and topics
+//   POST /assess       { reportId }                    signed-in user; scores a report server-side
+//   POST /sweep                                        admin; re-scores pending reports (also on cron)
 //   GET  /alerts.json  ?district=                     public JSON feed
 //   GET  /cap.xml      ?district=                     public CAP 1.2 Atom feed
 //   GET  /cap/:id.xml                                 one CAP 1.2 alert
 //   GET  /health
 
-import { Firestore, verifyIdToken, sendFcm, topicMembership } from './google.js';
-import { alertToCap, capFeed } from './cap.js';
-
-const SEVERITY_LABEL = { advisory: 'Flood advisory', warning: 'Flood warning', evacuate: 'EVACUATE' };
+import { Firestore, verifyIdToken, topicMembership } from '../../server/google.js';
+import { dispatchAlert, makeSender } from '../../server/dispatch.js';
+import { assessReport, sweepPending } from '../../server/assess.js';
+import { STRATEGIES, cellTopic } from '../../shared/fanout.js';
+import { encode, ALERT_PRECISION } from '../../shared/geohash.js';
+import { alertToCap, capFeed } from '../../shared/cap.js';
 
 export const topicFor = (district) => `district_${String(district).replace(/[^a-zA-Z0-9-_.~%]/g, '_')}`;
 
@@ -32,20 +36,27 @@ function config(env) {
   const projectId = env.FIREBASE_PROJECT_ID;
   if (!projectId) throw new Error('FIREBASE_PROJECT_ID is not set');
   const emulatorHost = env.FIRESTORE_EMULATOR_HOST || undefined;
-  const serviceAccount = env.GOOGLE_SERVICE_ACCOUNT ? JSON.parse(env.GOOGLE_SERVICE_ACCOUNT) : undefined;
+  // A service-account key (Worker secret) or, on Cloud Functions, the runtime's own identity.
+  const serviceAccount = env.GOOGLE_SERVICE_ACCOUNT
+    ? JSON.parse(env.GOOGLE_SERVICE_ACCOUNT)
+    : env.GOOGLE_RUNTIME_CREDENTIALS === 'metadata' && !env.FIRESTORE_EMULATOR_HOST
+      ? 'metadata'
+      : undefined;
   if (!emulatorHost && !serviceAccount) throw new Error('GOOGLE_SERVICE_ACCOUNT is not set');
+  const fcmMode = env.FCM_MOCK_URL ? 'mock' : env.FCM_DRY_RUN === 'true' || !serviceAccount ? 'dry' : 'fcm';
   return {
     projectId,
     emulatorHost,
     serviceAccount,
     authEmulator: env.AUTH_EMULATOR === 'true',
-    // Without credentials (local emulator runs) FCM cannot be called, so the
-    // send is simulated and reported as such.
-    dryRun: env.FCM_DRY_RUN === 'true' || !serviceAccount,
+    // fcm: real sends. mock: an HTTP mock of FCM (load tests). dry: no call (local emulators).
+    fcmMode,
+    defaultFanout: STRATEGIES.includes(env.DEFAULT_FANOUT) ? env.DEFAULT_FANOUT : 'cell',
     appUrl: env.APP_URL || '',
     capStatus: env.CAP_STATUS || 'Test',
     allowedOrigins: (env.ALLOWED_ORIGINS || '*').split(',').map((s) => s.trim()),
     db: new Firestore({ projectId, emulatorHost, serviceAccount }),
+    send: makeSender({ mode: fcmMode, projectId, credentials: serviceAccount, mockUrl: env.FCM_MOCK_URL }),
   };
 }
 
@@ -89,70 +100,103 @@ async function notify(request, cfg) {
   const profile = await cfg.db.get(`users/${user.uid}`);
   if (profile?.role !== 'admin') throw new HttpError(403, 'Admins only');
 
-  const { alertId, force } = await readBody(request);
+  const { alertId, force, strategy: requested } = await readBody(request);
   if (typeof alertId !== 'string' || !/^[A-Za-z0-9_-]{1,128}$/.test(alertId)) throw new HttpError(400, 'Invalid alertId');
   const alert = await cfg.db.get(`alerts/${alertId}`);
   if (!alert) throw new HttpError(404, 'Alert not found');
   if (!alert.active) throw new HttpError(409, 'Alert is no longer active');
   if (alert.notifiedAt && !force) throw new HttpError(409, 'Alert was already sent');
+  const strategy = STRATEGIES.includes(requested) ? requested : STRATEGIES.includes(alert.strategy) ? alert.strategy : cfg.defaultFanout;
   const district = (await districtsById(cfg))[alert.district];
   const tChecked = Date.now();
 
-  const title = `${SEVERITY_LABEL[alert.severity] ?? 'Flood alert'}: ${district?.name ?? alert.district}`;
-  const createdAtMs = alert.createdAt instanceof Date ? alert.createdAt.getTime() : Date.now();
-  const message = {
-    topic: topicFor(alert.district),
-    notification: { title, body: alert.title },
-    data: {
-      alertId,
-      district: alert.district,
-      severity: alert.severity,
-      createdAt: String(createdAtMs),
-      dispatchedAt: String(Date.now()),
-    },
-    android: { priority: 'high' },
-    webpush: {
-      headers: { Urgency: 'high', TTL: '21600' },
-      notification: { requireInteraction: alert.severity === 'evacuate', tag: `alert-${alertId}` },
-      ...(cfg.appUrl ? { fcm_options: { link: `${cfg.appUrl}/?alert=${alertId}` } } : {}),
-    },
-  };
-
-  let messageId = 'dry-run';
-  if (!cfg.dryRun) {
-    const res = await sendFcm(cfg.projectId, cfg.serviceAccount, message);
-    messageId = res.name;
-  }
+  const result = await dispatchAlert({
+    db: cfg.db,
+    send: cfg.send,
+    alertId,
+    alert,
+    districtName: district?.name,
+    strategy,
+    appUrl: cfg.appUrl,
+  });
   const tSent = Date.now();
+  const createdAtMs = alert.createdAt instanceof Date ? alert.createdAt.getTime() : tSent;
 
   await cfg.db.set(
     `alerts/${alertId}`,
-    { notifiedAt: new Date(tSent), fcmMessageId: messageId, dispatchMs: tSent - t0, dryRun: cfg.dryRun },
-    { mask: ['notifiedAt', 'fcmMessageId', 'dispatchMs', 'dryRun'] },
+    {
+      notifiedAt: new Date(tSent),
+      fcmMessageId: result.messageId ?? cfg.fcmMode,
+      dispatchMs: tSent - t0,
+      dryRun: cfg.fcmMode !== 'fcm',
+      delivery: {
+        strategy: result.strategy,
+        fcmSends: result.fcmSends,
+        failed: result.failed,
+        firestoreReads: result.firestoreReads,
+        recipients: result.recipients,
+      },
+    },
+    { mask: ['notifiedAt', 'fcmMessageId', 'dispatchMs', 'dryRun', 'delivery'] },
   );
 
   return json({
     ok: true,
     alertId,
-    topic: message.topic,
-    messageId,
-    dryRun: cfg.dryRun,
+    topic: result.strategy === 'district' ? topicFor(alert.district) : `${(alert.cells ?? []).length} cells`,
+    strategy: result.strategy,
+    fcmSends: result.fcmSends,
+    failed: result.failed,
+    firestoreReads: result.firestoreReads,
+    recipients: result.recipients,
+    dryRun: cfg.fcmMode !== 'fcm',
+    fcmMode: cfg.fcmMode,
     timings: { checksMs: tChecked - t0, fcmMs: tSent - tChecked, totalMs: Date.now() - t0 },
     publishToSendMs: tSent - createdAtMs,
   });
 }
 
 async function subscribe(request, cfg) {
-  await authenticate(request, cfg);
-  const { token, district, previous } = await readBody(request);
+  const user = await authenticate(request, cfg);
+  const { token, district, previous, lat, lng, previousCell } = await readBody(request);
   if (typeof token !== 'string' || token.length < 20 || token.length > 4096) throw new HttpError(400, 'Invalid token');
   if (typeof district !== 'string' || !(await districtsById(cfg))[district]) throw new HttpError(400, 'Unknown district');
-  if (cfg.dryRun) return json({ ok: true, dryRun: true, topic: topicFor(district) });
-  if (typeof previous === 'string' && previous && previous !== district) {
-    await topicMembership(cfg.serviceAccount, { token, topic: topicFor(previous), remove: true }).catch(() => {});
+  const hasPos = Number.isFinite(lat) && Number.isFinite(lng) && lat > 0.5 && lat < 7.6 && lng > 99.5 && lng < 119.5;
+  const cell = hasPos ? encode(lat, lng, ALERT_PRECISION) : null;
+  // Device registry for the per-device strategy. Position is kept only as a ~1 km cell.
+  const key = await sha256Hex(token);
+  await cfg.db.set(`devices/${key}`, { token, uid: user.uid, district, cell, updatedAt: new Date() });
+  if (cfg.fcmMode === 'fcm') {
+    if (typeof previous === 'string' && previous && previous !== district) {
+      await topicMembership(cfg.serviceAccount, { token, topic: topicFor(previous), remove: true }).catch(() => {});
+    }
+    if (typeof previousCell === 'string' && previousCell && previousCell !== cell) {
+      await topicMembership(cfg.serviceAccount, { token, topic: cellTopic(previousCell), remove: true }).catch(() => {});
+    }
+    await topicMembership(cfg.serviceAccount, { token, topic: topicFor(district) });
+    if (cell) await topicMembership(cfg.serviceAccount, { token, topic: cellTopic(cell) });
   }
-  await topicMembership(cfg.serviceAccount, { token, topic: topicFor(district) });
-  return json({ ok: true, topic: topicFor(district) });
+  return json({ ok: true, topics: [topicFor(district), ...(cell ? [cellTopic(cell)] : [])], cell, dryRun: cfg.fcmMode !== 'fcm' });
+}
+
+async function assessRoute(request, cfg) {
+  await authenticate(request, cfg);
+  const { reportId } = await readBody(request);
+  if (typeof reportId !== 'string' || !/^[A-Za-z0-9_-]{1,128}$/.test(reportId)) throw new HttpError(400, 'Invalid reportId');
+  const result = await assessReport(cfg.db, reportId);
+  return json({ ok: true, reportId, result });
+}
+
+async function sweepRoute(request, cfg) {
+  const user = await authenticate(request, cfg);
+  const profile = await cfg.db.get(`users/${user.uid}`);
+  if (profile?.role !== 'admin') throw new HttpError(403, 'Admins only');
+  return json({ ok: true, ...(await sweepPending(cfg.db)) });
+}
+
+async function sha256Hex(s) {
+  const d = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s));
+  return [...new Uint8Array(d)].map((b) => b.toString(16).padStart(2, '0')).join('');
 }
 
 // Public feeds are read far more often than alerts change. A short per-isolate
@@ -206,6 +250,7 @@ async function alertsJson(url, cfg) {
         title: a.title,
         message: a.message,
         createdAt: a.createdAt?.toISOString?.() ?? null,
+        cells: a.cells ?? [],
         cap: `${url.origin}/cap/${a.id}.xml`,
       })),
     },
@@ -240,9 +285,11 @@ async function capOne(id, cfg) {
 async function route(request, cfg) {
   const url = new URL(request.url);
   const { pathname } = url;
-  if (request.method === 'GET' && pathname === '/health') return json({ ok: true, dryRun: cfg.dryRun });
+  if (request.method === 'GET' && pathname === '/health') return json({ ok: true, fcmMode: cfg.fcmMode, defaultFanout: cfg.defaultFanout });
   if (request.method === 'POST' && pathname === '/notify') return notify(request, cfg);
   if (request.method === 'POST' && pathname === '/subscribe') return subscribe(request, cfg);
+  if (request.method === 'POST' && pathname === '/assess') return assessRoute(request, cfg);
+  if (request.method === 'POST' && pathname === '/sweep') return sweepRoute(request, cfg);
   if (request.method === 'GET' && pathname === '/alerts.json') return alertsJson(url, cfg);
   if (request.method === 'GET' && pathname === '/cap.xml') return capFeedXml(url, cfg);
   const capMatch = /^\/cap\/([^/]+)\.xml$/.exec(pathname);
@@ -251,6 +298,12 @@ async function route(request, cfg) {
 }
 
 export default {
+  // Cron trigger (wrangler.toml): the free-plan stand-in for a scheduled Cloud Function.
+  async scheduled(_event, env, ctx) {
+    const cfg = config(env);
+    ctx.waitUntil(sweepPending(cfg.db).then((r) => console.log('sweep', JSON.stringify(r))));
+  },
+
   async fetch(request, env) {
     let cfg;
     try {

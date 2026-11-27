@@ -10,7 +10,7 @@
 
 Kedah floods almost every monsoon season. In September 2024, 8,066 people were evacuated to 41 relief centres across five districts. During floods, residents often get news late and unverified, through WhatsApp forwards and word of mouth.
 
-Banjir Alert Kedah turns residents into the sensor network. They report flooding from their phones, admins verify the reports with help from a crowd-corroboration score, and verified alerts reach everyone in the district as push notifications, with directions to the nearest relief centre. It needs no sensors, no GPUs and no paid cloud plan.
+Banjir Alert Kedah turns residents into the sensor network. They report flooding from their phones; the cloud **verifies reports automatically** from river-gauge data, nearby reports, photo metadata and each reporter's record, so admins only check the uncertain ones; and alerts go **street by street** to the phones in the flooded cells, with a route to the nearest open relief centre that avoids reported flooding. Verified alerts are also published as an open **CAP 1.2** feed for national systems. It needs no sensors of its own and no GPUs, runs on serverless Google Cloud (Firebase), and has a free deployment for demos.
 
 <p align="center">
   <img src="docs/images/map-alert.jpg" alt="Map with an active evacuation alert, relief centres and the new-alert banner" width="49%">
@@ -31,11 +31,13 @@ Banjir Alert Kedah turns residents into the sensor network. They report flooding
 **For residents**
 - Report a flood with GPS location, water level (ankle, knee, waist), an optional photo and a note
 - **Works offline:** reports are queued on the phone and sent when signal returns
-- Push alerts for your district, even when the app is closed
+- Confident reports go public automatically within about a minute
+- Push alerts for the ~1 km cell you are in (and your district), even when the app is closed
+- **Safe route** to the nearest open relief centre, avoiding streets with verified flood reports
 
 **For admins**
-- Review queue ranked by a **crowd-corroboration score** (0–100), so the most credible reports are checked first
-- Publish district alerts that appear instantly in open apps and as push notifications
+- **Automatic verification:** each report gets a confidence score S from river/rain stations, nearby reports, photo EXIF and reporter record; only uncertain reports reach the queue
+- **Street-level alerts:** target the geohash cells around a flood instead of a whole district
 - Dashboard of reports per district and status
 
 **For other systems**
@@ -43,14 +45,14 @@ Banjir Alert Kedah turns residents into the sensor network. They report flooding
 
 ## What is new compared with existing work
 
-| | Forecast models (Najafi et al., 2024) | Citizen apps (Hoffmann et al., 2026) | IoT alert systems (Zhang et al., 2025) | **Banjir Alert Kedah** |
-|---|---|---|---|---|
-| Hardware | GPUs, high-resolution terrain data | phones | sensor network, edge nodes | **phones only** |
-| Reports validated | n/a | minimal | sensors | **admin review ranked by corroboration score** |
-| Alerts back to residents | no | no | yes | **yes, push + real-time** |
-| Works without signal | n/a | no | LoRa backup | **offline report queue** |
-| Shares alerts with other systems | no | no | no | **open CAP 1.2 feed** |
-| Running cost | high | low | high | **free tier** |
+| | Forecast models (Najafi et al., 2024) | Citizen apps (Hoffmann et al., 2026) | IoT alert systems (Zhang et al., 2025) | NADMA MyDIMS (2026) | **Banjir Alert Kedah** |
+|---|---|---|---|---|---|
+| Hardware | GPUs, high-resolution terrain data | phones | sensor network, edge nodes | phones | **phones + existing river gauges** |
+| Report validation | n/a | minimal | sensors | – | **automatic score; admins see only uncertain reports** |
+| Alert targeting | n/a | none | device | 25 km radius | **~1 km geohash cells** |
+| Route to shelter | no | no | no | centre map | **route avoiding reported floods** |
+| Works without signal | n/a | no | LoRa backup | – | **offline report queue** |
+| Shares alerts with other systems | no | no | no | – | **open CAP 1.2 feed** |
 
 ## Architecture
 
@@ -58,15 +60,21 @@ Banjir Alert Kedah turns residents into the sensor network. They report flooding
 flowchart LR
   R[Residents and public] -->|web app| H[Firebase Hosting]
   R <-->|reports, real-time alerts| F[(Cloud Firestore<br/>+ security rules)]
-  A[Admins] <-->|verify, publish| F
-  A -->|POST /notify| D[Dispatcher<br/>Cloudflare Worker]
-  D -->|read alert| F
-  D -->|topic send| M[Firebase Cloud Messaging]
+  G[JPS river and rain stations<br/>via data adapter] --> F
+  A[Admins] <-->|uncertain reports, alerts| F
+  F -->|new report / new alert| D[Cloud Functions in production<br/>Cloudflare Worker in the free demo]
+  D -->|score S, auto-verify| F
+  D -->|geohash-cell topics| M[Firebase Cloud Messaging]
   M -->|web push| R
-  X[Other alert platforms] -->|GET /cap.xml| D
+  X[Agency systems] -->|GET /cap.xml| D
 ```
 
-The usual way to send a push when a Firestore document is created is a Cloud Function, which needs the paid Blaze plan. Here the admin's app calls a small Cloudflare Worker instead (free: 100k requests/day). It verifies the admin's Firebase ID token, reads the alert from Firestore and sends it with FCM's HTTP v1 API. Photos are compressed on the phone and stored in Firestore, because Cloud Storage also needs Blaze. Details: [docs/architecture.md](docs/architecture.md).
+The same core code runs in two deployment profiles:
+
+- **Production** (Firebase Blaze, pay-as-you-go, `asia-southeast1`): Cloud Functions triggered by new reports and alerts, a 10-minute scheduled sweep, and an HTTPS API. This is the design the paper describes.
+- **Free demo** (Firebase Spark + Cloudflare Workers free plan): the app calls a Cloudflare Worker that runs the same scoring and fan-out code, with a cron trigger for the sweep.
+
+Details: [docs/architecture.md](docs/architecture.md).
 
 ## Results
 
@@ -79,6 +87,10 @@ From the [evaluation](results/README.md) on the Firebase emulators (one laptop, 
 
 An open app receives a new alert a median **47 ms** after an admin publishes it (p95 92 ms), and the push is dispatched in a median 110 ms. These are emulator figures on localhost; a live run is planned.
 
+**Automatic verification** (20 synthetic test scenarios, 12–38% false reports): 83–87% less admin work, auto-verify precision 0.999–1.000, no true report dismissed, true reports public in under a minute instead of ~20; none of 492 coordinated fake reports was auto-verified (corroboration alone let 6.7–31.9 false reports per scenario through).
+
+**Street-level alerts** (200k synthetic subscribers, 80 floods): geohash-cell topics alert ~770 phones per flood instead of ~16,700 (district) or ~43,900 (25 km radius), still reaching everyone in the flooded area, at the same ~125 ms dispatch and ~$0.0035 per 1,000 alerts; per-device sending costs ~80× more.
+
 ## Quick start (local, no accounts needed)
 
 Requirements: Node.js 20+, Java 11+ (Firebase emulators). Optional: k6 and Python 3 with matplotlib for the evaluation.
@@ -90,7 +102,7 @@ npm install && npm --prefix web install
 npm install -g firebase-tools
 
 firebase emulators:start --project demo-flood-alert --only auth,firestore   # terminal 1
-npm run seed -- --demo                                                       # terminal 2
+npm run seed -- --demo && npm run hydro:replay                              # terminal 2
 npm run worker:dev                                                           # terminal 3
 cp web/.env.example web/.env.development.local && npm run web:dev            # terminal 4
 ```
@@ -102,7 +114,7 @@ Open http://localhost:5173 and sign in as `admin@demo.test` or `resident1@demo.t
 ## Tests
 
 ```bash
-npm test            # 27 security-rules tests + 18 unit tests on the Firestore emulator
+npm test            # 32 security-rules tests + 47 unit tests on the Firestore emulator
 npm run test:unit   # unit tests only
 ```
 
@@ -114,7 +126,9 @@ CI runs both and builds the app on every push.
 |---|---|
 | [User guide](docs/user-guide.md) | residents, the public and admins |
 | [Architecture](docs/architecture.md) | components, data flows, data model, scaling |
-| [Crowd-corroboration score](docs/corroboration-score.md) | how reports are ranked |
+| [Automatic verification](docs/verification.md) | the confidence score S, thresholds, data sources |
+| [Street-level targeting and fan-out](docs/targeting-and-fanout.md) | geohash cells, delivery strategies, safe routing |
+| [Crowd-corroboration score](docs/corroboration-score.md) | the corroboration component in detail |
 | [Dispatcher API](docs/api.md) | push endpoints and the open CAP/JSON feeds |
 | [Security and privacy](docs/security.md) | roles, rules, what is public |
 | [Deployment](docs/deployment.md) | going live on free plans |
@@ -123,10 +137,15 @@ CI runs both and builds the app on every push.
 ## Project structure
 
 ```
-web/        React app (PWA): pages, pure logic in src/lib, service worker
-worker/     Cloudflare Worker: push dispatcher and open feeds
+web/        React app (PWA): pages, service worker
+shared/     pure logic: verification score, river evidence, EXIF, geohash, fan-out, routing, CAP
+server/     cloud I/O shared by both profiles: scoring, dispatch, Firestore/FCM REST
+functions/  production profile: Cloud Functions
+worker/     free profile: Cloudflare Worker
 firebase/   Firestore security rules and indexes
-scripts/    seeding, admin promotion, latency measurement, charts
+data/hydro/ SAMPLE river stations and replayable readings
+sim/        synthetic scenarios, verification and fan-out studies
+scripts/    seeding, hydro replay adapter, admin promotion, latency, charts
 tests/      security-rules and unit tests (Vitest)
 k6/         flood-surge load test
 results/    raw data, tables and charts
@@ -135,7 +154,7 @@ docs/       documentation
 
 ## Data notes
 
-District centre points are approximate. **The relief centres are sample data**, labelled "SAMPLE" in the app, until real centres are confirmed from official sources. The CAP feed is marked `Test` by default.
+District centre points are approximate. **The relief centres and river stations are sample data**, labelled "SAMPLE", until real data is confirmed from official sources (JPS Public InfoBanjir has no official API; the station adapter replays recorded-style sample readings). Simulation results use synthetic scenarios. The CAP feed is marked `Test` by default.
 
 ## Acknowledgements
 

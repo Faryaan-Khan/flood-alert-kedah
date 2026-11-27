@@ -1,12 +1,14 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { collection, doc, serverTimestamp, setDoc } from 'firebase/firestore';
-import { db } from '../firebase.js';
+import { db, dispatchByTrigger } from '../firebase.js';
 import { useAuth } from '../auth.jsx';
 import { useI18n } from '../i18n.jsx';
 import { useDistricts } from '../data.js';
-import { guessDistrict } from '../lib/geo.js';
+import { guessDistrict } from '@shared/geo.js';
 import { compressPhoto } from '../lib/image.js';
+import { extractApp1 } from '@shared/exif.js';
+import { callDispatcher } from '../push.js';
 
 const LEVELS = ['ankle', 'knee', 'waist'];
 
@@ -57,7 +59,11 @@ export default function ReportPage() {
     const file = e.target.files?.[0];
     if (!file) return setPhoto(null);
     try {
-      setPhoto({ preview: await compressPhoto(file) });
+      // Keep the original EXIF block (GPS + capture time) for verification;
+      // re-encoding the photo below strips it.
+      const app1 = extractApp1(new Uint8Array(await file.slice(0, 256 * 1024).arrayBuffer()));
+      const exif = app1 && app1.length < 60000 ? btoa(Array.from(app1, (b) => String.fromCharCode(b)).join('')) : null;
+      setPhoto({ preview: await compressPhoto(file), exif });
     } catch (err) {
       setState({ status: 'error', message: err.message });
     }
@@ -84,11 +90,17 @@ export default function ReportPage() {
       };
       // Writes go to the local cache first and sync in order when online.
       const writes = [setDoc(ref, report)];
-      if (photo) writes.push(setDoc(doc(db, 'reportPhotos', ref.id), { uid: user.uid, data: photo.preview }));
+      if (photo) writes.push(setDoc(doc(db, 'reportPhotos', ref.id), { uid: user.uid, data: photo.preview, ...(photo.exif ? { exif: photo.exif } : {}) }));
       const all = Promise.all(writes);
       all.catch((err) => console.warn('report sync failed', err));
       const outcome = navigator.onLine ? await settle(all, 10000) : 'queued';
       setState({ status: outcome });
+      // Ask the server to score the report now (the periodic sweep catches it otherwise).
+      if (outcome === 'sent' && !dispatchByTrigger) {
+        callDispatcher('/assess', { reportId: ref.id })
+          .then((res) => res.result?.decision === 'auto_verified' && setState({ status: 'auto' }))
+          .catch(() => {});
+      }
       setLevel('');
       setNote('');
       setPhoto(null);
@@ -155,6 +167,7 @@ export default function ReportPage() {
         </button>
 
         {state.status === 'sent' && <p className="ok">{t('report_sent')}</p>}
+        {state.status === 'auto' && <p className="ok">{t('report_auto')}</p>}
         {state.status === 'queued' && <p className="warn">{t('report_queued')}</p>}
         {state.status === 'error' && <p className="error">{t('error', { err: state.message })}</p>}
       </form>

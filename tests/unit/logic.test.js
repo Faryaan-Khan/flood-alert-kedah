@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { haversineKm, rankCentres, guessDistrict, directionsLinks } from '../../web/src/lib/geo.js';
-import { scoreReport, rankPending, historyFrom, trustOf, neighboursOf } from '../../web/src/lib/corroboration.js';
-import { alertToCap, capFeed, capTime, xmlEscape } from '../../worker/src/cap.js';
+import { haversineKm, rankCentres, guessDistrict, directionsLinks } from '../../shared/geo.js';
+import { scoreReport, rankPending, historyFrom, trustOf, neighboursOf } from '../../shared/corroboration.js';
+import { alertToCap, capFeed, capTime, xmlEscape } from '../../shared/cap.js';
 import { topicFor } from '../../worker/src/index.js';
 import { districts } from '../../scripts/data/kedah.js';
 

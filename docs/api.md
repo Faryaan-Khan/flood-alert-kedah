@@ -1,6 +1,6 @@
-# Dispatcher API
+# API (dispatcher)
 
-The dispatcher is a Cloudflare Worker ([`worker/src/index.js`](../worker/src/index.js)). It sends push alerts and publishes the open alert feeds. Locally it runs on Node with `npm run worker:dev` at `http://localhost:8787`.
+The API is served by the Cloudflare Worker in the free demo ([`worker/src/index.js`](../worker/src/index.js)) and by the `api` Cloud Function in production ([`functions/index.js`](../functions/index.js)), which reuses the same handler. It scores reports, sends push alerts and publishes the open alert feeds. Locally it runs on Node with `npm run worker:dev` at `http://localhost:8787`. In production, scoring and fan-out are also triggered automatically by Firestore, so the app does not call `/assess` or `/notify`.
 
 All responses carry CORS headers for the origins in `ALLOWED_ORIGINS`. Errors are JSON: `{ "ok": false, "error": "..." }`.
 
@@ -34,7 +34,7 @@ An Atom feed of active alerts, each entry linking to its CAP document. Optional 
 
 ### `GET /cap/{alertId}.xml`
 
-One alert as an OASIS **CAP 1.2** document. Ended alerts are returned with `msgType` `Cancel`.
+One alert as an OASIS **CAP 1.2** document. Ended alerts are returned with `msgType` `Cancel`. Street-level alerts list one `<polygon>` and one `<geocode>` (`valueName` `geohash`) per cell; district-wide alerts use a 10 km `<circle>`.
 
 | App severity | CAP `urgency` | CAP `severity` | CAP `responseType` |
 |---|---|---|---|
@@ -42,7 +42,7 @@ One alert as an OASIS **CAP 1.2** document. Ended alerts are returned with `msgT
 | `warning` | Expected | Moderate | Prepare |
 | `evacuate` | Immediate | Severe | Evacuate |
 
-`certainty` is `Observed` (alerts follow verified reports). The `area` has the district name and a 10 km circle around the district centre. `status` is `Test` unless the `CAP_STATUS` variable says otherwise.
+`certainty` is `Observed` (alerts follow verified reports). `status` is `Test` unless the `CAP_STATUS` variable says otherwise.
 
 ### `GET /health`
 
@@ -55,10 +55,10 @@ Send `Authorization: Bearer <Firebase ID token>`. The worker verifies the RS256 
 ### `POST /notify` (admins)
 
 ```json
-{ "alertId": "VNrUV0PRR8SW50s3WAGR" }
+{ "alertId": "VNrUV0PRR8SW50s3WAGR", "strategy": "cell" }
 ```
 
-Checks that the caller's `users/{uid}.role` is `admin`, reads the alert from Firestore, and sends it to the FCM topic `district_<districtId>`. Returns:
+Checks that the caller's `users/{uid}.role` is `admin`, reads the alert from Firestore, and delivers it with one of three strategies ([details](targeting-and-fanout.md)): `district` (topic `district_<id>`), `cell` (topics `cell_<geohash6>` for the alert's cells, grouped 5 per FCM condition; the default) or `device` (one message per registered device in the cells). `strategy` overrides the alert's own. Returns:
 
 ```json
 {
@@ -82,10 +82,22 @@ Checks that the caller's `users/{uid}.role` is `admin`, reads the alert from Fir
 ### `POST /subscribe` (signed-in users)
 
 ```json
-{ "token": "<FCM registration token>", "district": "kota-setar", "previous": "yan" }
+{ "token": "<FCM registration token>", "district": "kota-setar", "previous": "yan", "lat": 6.12, "lng": 100.37, "previousCell": "w1ztbx" }
 ```
 
-Subscribes the device to the district's topic, and unsubscribes it from `previous` if given.
+Subscribes the device to its district topic and, if a position is given, to the topic of its geohash-6 cell; unsubscribes it from `previous` / `previousCell`. Registers the device in `devices/` with the cell only (not the exact position). Returns `{ ok, topics, cell }`.
+
+### `POST /assess` (signed-in users)
+
+```json
+{ "reportId": "LvYlUkcvBZoM47gG7z48" }
+```
+
+Scores a pending report on the server ([verification](verification.md)), stores `confidence` on it, auto-verifies it if S ≥ τ_high, and re-scores pending neighbours within 1 km. Returns `{ ok, result: { score, decision, components: { h, c, e, r }, detail, flags } }`. The app calls it right after a report syncs; the periodic sweep scores anything missed.
+
+### `POST /sweep` (admins; also every 10 min on a schedule)
+
+Re-scores pending reports inside their 3 h window and dismisses those still below τ_low after it. Returns `{ pending, rescored, dismissed }`.
 
 ## Configuration
 
@@ -96,4 +108,6 @@ Subscribes the device to the district's topic, and unsubscribes it from `previou
 | `APP_URL` | `wrangler.toml` | Web app URL, used in push links and CAP `<web>` |
 | `ALLOWED_ORIGINS` | `wrangler.toml` | Comma-separated CORS origins |
 | `CAP_STATUS` | `wrangler.toml` | `Test` (default) or `Actual` |
+| `DEFAULT_FANOUT` | `wrangler.toml` / function env | `cell` (default), `district` or `device` |
+| `FCM_MOCK_URL` | load tests only | send FCM calls to a mock server |
 | `FIRESTORE_EMULATOR_HOST`, `AUTH_EMULATOR`, `FCM_DRY_RUN` | local only | Emulator mode; FCM sends are simulated |

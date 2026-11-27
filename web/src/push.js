@@ -44,8 +44,21 @@ export async function enablePush(district, previous) {
   if (permission !== 'granted') throw new Error('Notification permission was not granted');
   const registration = swRegistration ?? (await registerServiceWorker());
   const token = await getToken(getMessaging(app), { vapidKey, serviceWorkerRegistration: registration ?? undefined });
-  await callDispatcher('/subscribe', { token, district, previous });
+  // Street-level alerts: also subscribe to this phone's ~1 km geohash cell, if location is allowed.
+  const pos = await new Promise((resolve) =>
+    navigator.geolocation
+      ? navigator.geolocation.getCurrentPosition((p) => resolve(p.coords), () => resolve(null), { timeout: 8000, maximumAge: 600000 })
+      : resolve(null),
+  );
+  const res = await callDispatcher('/subscribe', {
+    token,
+    district,
+    previous,
+    previousCell: localStorage.getItem('pushCell'),
+    ...(pos ? { lat: pos.latitude, lng: pos.longitude } : {}),
+  });
   localStorage.setItem('pushDistrict', district);
+  if (res.cell) localStorage.setItem('pushCell', res.cell);
   return token;
 }
 

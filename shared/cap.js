@@ -1,3 +1,5 @@
+import { polygon } from './geohash.js';
+
 // Common Alerting Protocol (CAP 1.2, OASIS) output.
 // CAP is the format public alert aggregators and national warning systems
 // exchange, so publishing verified alerts as CAP lets larger platforms pick
@@ -37,10 +39,17 @@ export function alertToCap(alert, district, opts = {}) {
   const areaDesc = district ? `${district.name}, ${district.state ?? 'Malaysia'}` : alert.district;
   const msgType = alert.active === false ? 'Cancel' : 'Alert';
   const expires = alert.expiresAt ? `\n    <expires>${capTime(new Date(alert.expiresAt))}</expires>` : '';
-  const circle =
-    district && Number.isFinite(district.lat) && Number.isFinite(district.lng)
+  // Street-level alerts carry their geohash cells: one CAP <polygon> per cell
+  // (closed ring of "lat,lon" pairs). District-wide alerts use a circle.
+  const cells = Array.isArray(alert.cells) ? alert.cells : [];
+  const circle = cells.length
+    ? cells.map((c) => `\n      <polygon>${polygon(c).map(([la, lo]) => `${+la.toFixed(5)},${+lo.toFixed(5)}`).join(' ')}</polygon>`).join('')
+    : district && Number.isFinite(district.lat) && Number.isFinite(district.lng)
       ? `\n      <circle>${district.lat},${district.lng} ${radius}</circle>`
       : '';
+  const geocode = cells.length
+    ? cells.map((c) => `\n      <geocode>\n        <valueName>geohash</valueName>\n        <value>${c}</value>\n      </geocode>`).join('')
+    : '';
   const web = opts.web ? `\n    <web>${xmlEscape(opts.web)}</web>` : '';
 
   return `<?xml version="1.0" encoding="UTF-8"?>
@@ -63,7 +72,7 @@ export function alertToCap(alert, district, opts = {}) {
     <headline>${xmlEscape(alert.title)}</headline>
     <description>${xmlEscape(alert.message)}</description>${expires}${web}
     <area>
-      <areaDesc>${xmlEscape(areaDesc)}</areaDesc>${circle}
+      <areaDesc>${xmlEscape(areaDesc)}</areaDesc>${circle}${geocode}
     </area>
   </info>
 </alert>

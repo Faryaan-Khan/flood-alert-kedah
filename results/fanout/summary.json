@@ -1,0 +1,92 @@
+{
+  "syntheticPopulation": 200000,
+  "events": 80,
+  "pricing": {
+    "source": "cloud.google.com/run/pricing (Tier 1, request-based); cloud.google.com/firestore/pricing (Standard)",
+    "checked": "2026-11-27",
+    "perMillionInvocations": 0.4,
+    "perVcpuSecond": 0.000024,
+    "perGibSecond": 0.0000025,
+    "firestorePer100kReads": 0.03,
+    "firestorePer100kWrites": 0.09,
+    "fcm": 0
+  },
+  "deviceBatch": 500,
+  "computeModel": {
+    "district": 0.1124,
+    "cell": 0.1263,
+    "deviceBase": 0.061122448979591834,
+    "perTokenSec": 0.0012487755102040816
+  },
+  "targeting": {
+    "district": {
+      "events": 80,
+      "recipientsMean": 16666.675,
+      "precisionMean": 0.024482499999999994,
+      "recallMean": 0.9510700000000002,
+      "overNotifiedMean": 16258.725,
+      "fcmSendsMean": 1,
+      "invocationsMean": 1,
+      "firestoreReadsMean": 0
+    },
+    "radius25": {
+      "events": 80,
+      "recipientsMean": 43885.1875,
+      "precisionMean": 0.011684999999999996,
+      "recallMean": 1,
+      "overNotifiedMean": 43454.55,
+      "fcmSendsMean": 1,
+      "invocationsMean": 1,
+      "firestoreReadsMean": 0
+    },
+    "cell": {
+      "events": 80,
+      "recipientsMean": 770.3625,
+      "precisionMean": 0.4849212500000001,
+      "recallMean": 1,
+      "overNotifiedMean": 339.725,
+      "fcmSendsMean": 3.975,
+      "invocationsMean": 1,
+      "firestoreReadsMean": 0
+    },
+    "device": {
+      "events": 80,
+      "recipientsMean": 770.3625,
+      "precisionMean": 0.4849212500000001,
+      "recallMean": 1,
+      "overNotifiedMean": 339.725,
+      "fcmSendsMean": 770.3625,
+      "invocationsMean": 3.025,
+      "firestoreReadsMean": 770.3625
+    }
+  },
+  "cost": [
+    {
+      "strategy": "district",
+      "usdPerAlertMean": 0.0000031678500000000047,
+      "usdPer1000AlertsMean": 0.0031678500000000046,
+      "usdPerAlertP95": 0.00000316785,
+      "invocationsMean": 1,
+      "firestoreReadsMean": 0,
+      "fcmSendsMean": 1
+    },
+    {
+      "strategy": "cell",
+      "usdPerAlertMean": 0.0000035101374999999993,
+      "usdPer1000AlertsMean": 0.0035101374999999993,
+      "usdPerAlertP95": 0.0000035101374999999997,
+      "invocationsMean": 1,
+      "firestoreReadsMean": 0,
+      "fcmSendsMean": 3.975
+    },
+    {
+      "strategy": "device",
+      "usdPerAlertMean": 0.000271501730822518,
+      "usdPer1000AlertsMean": 0.271501730822518,
+      "usdPerAlertP95": 0.0005997630928571429,
+      "invocationsMean": 3.025,
+      "firestoreReadsMean": 770.3625,
+      "fcmSendsMean": 770.3625
+    }
+  ]
+}

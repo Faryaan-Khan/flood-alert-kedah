@@ -2,6 +2,23 @@
 
 Banjir Alert Kedah is a serverless web application. Every component is a managed cloud service on a free tier, so there are no servers to run and cost stays at zero until usage grows past the free quotas.
 
+## Two deployment profiles, one core
+
+The decision logic lives in plain JavaScript modules (`shared/` for pure logic, `server/` for cloud I/O) that both profiles run unchanged.
+
+| | **Production** (Firebase Blaze, pay-as-you-go) | **Free demo** (Firebase Spark + Cloudflare) |
+|---|---|---|
+| Report scoring | Cloud Function on `reports/{id}` create | app calls `POST /assess` on the Worker |
+| Re-scoring / dismissal | Cloud Scheduler, every 10 min | Worker Cron Trigger |
+| Alert fan-out | Cloud Function on `alerts/{id}` create | app calls `POST /notify` on the Worker |
+| Feeds and API | HTTPS Cloud Function (`api`) | Cloudflare Worker |
+| Photos | Firestore data URL today; Cloud Storage is the natural production upgrade (not yet implemented) | Firestore data URL (Storage needs Blaze) |
+| Credentials | function's own service account | service-account key as a Worker secret |
+| Region | `asia-southeast1` (Singapore) | Firestore `asia-southeast1`; Worker at the edge |
+| Code | [`functions/index.js`](../functions/index.js) | [`worker/src/index.js`](../worker/src/index.js) |
+
+The production profile is the architecture the paper describes; it scales with demand and is billed per use. The free profile exists so the prototype can run publicly at no cost. The web app selects the mode with `VITE_DISPATCH_MODE` (`trigger` for production).
+
 ## Components
 
 ```mermaid
@@ -108,6 +125,18 @@ Alerts reach residents on two paths: the Firestore real-time listener for anyone
 | `alerts/{id}` | admins; dispatcher adds delivery fields | everyone | `district`, `severity` (`advisory`/`warning`/`evacuate`), `title`, `message`, `active`, `createdBy`, `createdAt`, `clientCreatedAt`, `reportIds`, `notifiedAt`, `fcmMessageId`, `dispatchMs`, `endedAt`, `endedBy` |
 | `alertReceipts/{id}` | any signed-in user (own receipts) | admins | `alertId`, `uid`, `channel` (`fcm`/`realtime`), `receivedAtClient`, `receivedAt` |
 
+Added for the verification and targeting work:
+
+| Collection / field | Written by | Contents |
+|---|---|---|
+| `reports/{id}.confidence` | server | `score`, `decision`, `components {h, c, e, r}`, `detail`, `flags`, `assessedAt` |
+| `reports/{id}.gh5/gh6/gh7` | server | geohash cells of the report |
+| `reportPhotos/{id}.exif` | the reporter | original EXIF block (base64) |
+| `alerts/{id}.cells`, `center`, `radiusKm`, `strategy` | admins | street-level targeting |
+| `alerts/{id}.delivery` | server | strategy used, FCM sends, failures, registry reads, recipients |
+| `devices/{sha256(token)}` | server only | `token`, `uid`, `district`, `cell` (geohash-6) |
+| `stations/{id}`, `stationReadings/{id}` | hydro adapter (admin credentials) | station position and thresholds; `ts`, `levelM`, `rain1hMm` |
+
 Composite indexes are in [`firebase/firestore.indexes.json`](../firebase/firestore.indexes.json).
 
 ## Scaling beyond Kedah
@@ -120,12 +149,18 @@ Composite indexes are in [`firebase/firestore.indexes.json`](../firebase/firesto
 ## Repository layout
 
 ```
-web/                 React app (pages/, lib/ for pure logic, sw.js service worker)
-worker/              Cloudflare Worker: dispatcher, CAP feed, Google REST helpers
+web/                 React app (pages/, lib/, sw.js service worker)
+shared/              pure logic: verification score, hydro evidence, EXIF, geohash,
+                     fan-out planner and cost model, routing, CAP, corroboration
+server/              cloud I/O shared by both profiles: Firestore/FCM REST, assess, dispatch
+functions/           production profile: Cloud Functions (triggers, schedule, API)
+worker/              free profile: Cloudflare Worker (same API)
 firebase/            Firestore security rules and indexes
-scripts/             seeding, admin promotion, latency measurement, charts
-tests/               security-rules tests and unit tests (Vitest)
+data/hydro/          SAMPLE river-station list and replayable readings
+sim/                 synthetic scenarios and the verification / fan-out studies
+scripts/             seeding, hydro replay adapter, admin promotion, latency, charts
+tests/               security-rules and unit tests (Vitest)
 k6/                  flood-surge load test
-results/             raw results, tables and charts for the paper
+results/             raw data, tables and charts
 docs/                this documentation
 ```
