@@ -1,0 +1,56 @@
+{
+  "target": "emulator",
+  "projectId": "demo-flood-alert",
+  "trials": 50,
+  "warmupTrials": 3,
+  "generatedAt": "2026-11-27T09:12:38.498Z",
+  "dryRunFcm": true,
+  "failedNotifies": 0,
+  "ms": {
+    "write_ack_ms": {
+      "n": 50,
+      "mean": 49.3,
+      "sd": 13.8,
+      "min": 34.5,
+      "p50": 45.4,
+      "p95": 88.4,
+      "max": 99.6
+    },
+    "realtime_ms": {
+      "n": 50,
+      "mean": 51.6,
+      "sd": 13.9,
+      "min": 37.5,
+      "p50": 46.9,
+      "p95": 91.5,
+      "max": 101.5
+    },
+    "notify_ms": {
+      "n": 50,
+      "mean": 118,
+      "sd": 23.9,
+      "min": 89.4,
+      "p50": 110.4,
+      "p95": 171.2,
+      "max": 208.1
+    },
+    "dispatch_ms": {
+      "n": 50,
+      "mean": 63.6,
+      "sd": 11.9,
+      "min": 46,
+      "p50": 62,
+      "p95": 88,
+      "max": 103
+    },
+    "fcm_call_ms": {
+      "n": 50,
+      "mean": 0,
+      "sd": 0.2,
+      "min": 0,
+      "p50": 0,
+      "p95": 0,
+      "max": 1
+    }
+  }
+}

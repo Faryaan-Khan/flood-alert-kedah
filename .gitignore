@@ -1,0 +1,17 @@
+node_modules/
+dist/
+.firebase/
+*.log
+firebase-debug.log*
+firestore-debug.log*
+ui-debug.log*
+.env
+.env.*
+!.env.example
+.runtimeconfig.json
+service-account*.json
+*-firebase-adminsdk-*.json
+.dev.vars
+.wrangler/
+emulator-data/
+results/tmp/

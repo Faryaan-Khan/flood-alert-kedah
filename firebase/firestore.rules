@@ -1,0 +1,128 @@
+rules_version = '2';
+
+// Role-based access for the flood alert system.
+//  - Anyone (even signed out) can read districts, relief centres, active alerts
+//    and verified reports, so the public map works without an account.
+//  - Residents create their own reports (always "pending") and read their own.
+//  - Only admins verify/reject reports and publish alerts.
+//  - Roles live in users/{uid}.role and can only be changed with admin
+//    credentials (scripts/set-admin.mjs), never by the user.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function isAdmin() {
+      return signedIn()
+        && exists(/databases/$(database)/documents/users/$(request.auth.uid))
+        && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin';
+    }
+
+    function validDistrict(d) {
+      return d is string && exists(/databases/$(database)/documents/districts/$(d));
+    }
+
+    function validLatLng(lat, lng) {
+      // Bounding box of Malaysia (incl. Sabah/Sarawak), so the system can grow beyond Kedah.
+      return lat is number && lng is number
+        && lat > 0.5 && lat < 7.6 && lng > 99.5 && lng < 119.5;
+    }
+
+    match /users/{uid} {
+      allow read: if signedIn() && (request.auth.uid == uid || isAdmin());
+      allow create: if signedIn() && request.auth.uid == uid
+        && request.resource.data.role == 'resident'
+        && request.resource.data.keys().hasOnly(['displayName', 'role', 'district', 'lang', 'createdAt'])
+        && request.resource.data.createdAt == request.time;
+      allow update: if signedIn() && request.auth.uid == uid
+        && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['role', 'createdAt'])
+        && request.resource.data.keys().hasOnly(['displayName', 'role', 'district', 'lang', 'createdAt']);
+      allow delete: if false;
+    }
+
+    match /districts/{id} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    match /reliefCentres/{id} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    match /reports/{id} {
+      allow read: if resource.data.status == 'verified'
+        || (signedIn() && resource.data.uid == request.auth.uid)
+        || isAdmin();
+
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(
+             ['uid', 'district', 'lat', 'lng', 'accuracy', 'waterLevel', 'note', 'hasPhoto', 'status', 'createdAt', 'clientCreatedAt'])
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.status == 'pending'
+        && request.resource.data.waterLevel in ['ankle', 'knee', 'waist']
+        && validDistrict(request.resource.data.district)
+        && validLatLng(request.resource.data.lat, request.resource.data.lng)
+        && request.resource.data.hasPhoto is bool
+        && (!('note' in request.resource.data) || (request.resource.data.note is string && request.resource.data.note.size() <= 500))
+        && request.resource.data.createdAt == request.time;
+
+      // Admin review: only status and review fields may change.
+      allow update: if isAdmin()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'reviewedBy', 'reviewedAt'])
+        && request.resource.data.status in ['verified', 'rejected']
+        && request.resource.data.reviewedBy == request.auth.uid
+        && request.resource.data.reviewedAt == request.time;
+
+      allow delete: if false;
+    }
+
+    // Photos are stored as compressed JPEG data URLs in their own collection
+    // (Cloud Storage needs the paid Blaze plan). Kept out of /reports so list
+    // queries stay small. Only the reporter and admins can see them.
+    match /reportPhotos/{reportId} {
+      allow read: if isAdmin() || (signedIn() && resource.data.uid == request.auth.uid);
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(['uid', 'data'])
+        && request.resource.data.uid == request.auth.uid
+        && get(/databases/$(database)/documents/reports/$(reportId)).data.uid == request.auth.uid
+        && request.resource.data.data is string
+        && request.resource.data.data.matches('^data:image/jpeg;base64,.*')
+        && request.resource.data.data.size() < 400000;
+      allow update, delete: if false;
+    }
+
+    match /alerts/{id} {
+      allow read: if true;
+      allow create: if isAdmin()
+        && request.resource.data.keys().hasOnly(
+             ['district', 'severity', 'title', 'message', 'active', 'createdBy', 'createdAt', 'clientCreatedAt', 'expiresAt', 'reportIds'])
+        && validDistrict(request.resource.data.district)
+        && request.resource.data.severity in ['advisory', 'warning', 'evacuate']
+        && request.resource.data.title is string && request.resource.data.title.size() > 0 && request.resource.data.title.size() <= 120
+        && request.resource.data.message is string && request.resource.data.message.size() <= 1000
+        && request.resource.data.active == true
+        && request.resource.data.createdBy == request.auth.uid
+        && request.resource.data.createdAt == request.time;
+      // Admins can end an alert. Delivery fields (notifiedAt, fcmMessageId) are
+      // written by the push worker with service-account credentials.
+      allow update: if isAdmin()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['active', 'endedAt', 'endedBy'])
+        && request.resource.data.active == false;
+      allow delete: if false;
+    }
+
+    // Delivery receipts used to measure end-to-end alert latency.
+    match /alertReceipts/{id} {
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(['alertId', 'uid', 'channel', 'receivedAtClient', 'receivedAt', 'clockOffsetMs'])
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.channel in ['fcm', 'realtime']
+        && request.resource.data.receivedAt == request.time;
+      allow read: if isAdmin();
+      allow update, delete: if false;
+    }
+  }
+}

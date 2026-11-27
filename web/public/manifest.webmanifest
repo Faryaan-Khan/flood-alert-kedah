@@ -1,0 +1,10 @@
+{
+  "name": "Banjir Alert Kedah",
+  "short_name": "Banjir Alert",
+  "description": "Community flood reports, verified alerts and the nearest relief centre.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#0b5cad",
+  "icons": [{ "src": "/favicon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }]
+}

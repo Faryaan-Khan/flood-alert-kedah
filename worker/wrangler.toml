@@ -1,0 +1,12 @@
+# Cloudflare Workers free plan. Deploy with: npx wrangler deploy
+# Secrets (never commit them):
+#   npx wrangler secret put GOOGLE_SERVICE_ACCOUNT   (paste the service-account JSON)
+name = "flood-alert-dispatcher"
+main = "src/index.js"
+compatibility_date = "2026-11-01"
+
+[vars]
+FIREBASE_PROJECT_ID = "your-firebase-project-id"
+APP_URL = "https://your-firebase-project-id.web.app"
+ALLOWED_ORIGINS = "https://your-firebase-project-id.web.app,https://your-firebase-project-id.firebaseapp.com"
+CAP_STATUS = "Test"
