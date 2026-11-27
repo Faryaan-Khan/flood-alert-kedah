@@ -35,8 +35,22 @@ export function runProcess(sc, cfg = {}) {
     const hyd = hydroEvidence(r, hAt, sc.stations, stationReadings);
     r.hMax = Math.max(r.hMax, hyd.h);
     const recent = seen.filter((o) => Math.abs(o.createdAt - r.createdAt) <= WINDOW_MS);
-    const a = assess(r, { recent, history, hydro: { ...hyd, h: r.hMax }, exif: r.exif, weights, tauHigh, tauLow });
+    const accountAgeH = sc.accountCreated ? (r.createdAt - (sc.accountCreated[r.uid] ?? r.createdAt)) / 3600000 : 1000;
+    const a = assess(r, {
+      recent,
+      history,
+      hydro: { ...hyd, h: r.hMax },
+      exif: r.exif,
+      weights,
+      tauHigh,
+      tauLow,
+      accountAgeH,
+      sybilWeighting: cfg.sybilWeighting ?? true,
+      independentGate: cfg.independentGate ?? true,
+    });
     r.score = a.score;
+    r.reporterTrust = a.reporterTrust;
+    r.reporterVerified = a.reporterVerified;
     r.state = a.decision;
     return a;
   };

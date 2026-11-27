@@ -49,7 +49,17 @@ function useLive(makeQuery, deps) {
 }
 
 export const useActiveAlerts = () =>
-  useLive(() => query(collection(db, 'alerts'), where('active', '==', true), orderBy('createdAt', 'desc'), limit(50)), []);
+  useLive(
+    () => query(collection(db, 'alerts'), where('active', '==', true), where('approved', '==', true), orderBy('createdAt', 'desc'), limit(50)),
+    [],
+  );
+
+/** Admin: evacuation orders waiting for a second admin's approval. */
+export const usePendingApprovals = (enabled) =>
+  useLive(
+    () => (enabled ? query(collection(db, 'alerts'), where('active', '==', true), where('approved', '==', false), orderBy('createdAt', 'desc'), limit(20)) : null),
+    [enabled],
+  );
 
 /** Verified reports from the last `hours` hours, for the public map. */
 export function useVerifiedReports(hours = 24) {

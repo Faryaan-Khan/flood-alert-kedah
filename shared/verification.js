@@ -20,9 +20,9 @@ import { neighboursOf, WINDOW_MS } from './corroboration.js';
 // Chosen by grid search on synthetic calibration scenarios (sim/run-verification.mjs,
 // results/verification/): the most admin work saved with auto-verify precision
 // ≥ 0.995 in every calibration scenario and ≤ 1% true reports dismissed.
-export const WEIGHTS = Object.freeze({ h: 0.1, c: 0.6, e: 0.1, r: 0.2 });
-export const TAU_HIGH = 0.75;
-export const TAU_LOW = 0.35;
+export const WEIGHTS = Object.freeze({ h: 0.2, c: 0.6, e: 0.1, r: 0.1 });
+export const TAU_HIGH = 0.65;
+export const TAU_LOW = 0.3;
 
 // Photo evidence thresholds
 export const EXIF_NEAR_M = 200; // full credit when the photo was taken within 200 m
@@ -43,17 +43,43 @@ const timeOf = (r) => {
 };
 
 /** C: corroboration from distinct nearby reporters, weighted by water-level agreement. */
-export function corroborationEvidence(report, recent) {
+// Sybil resistance: a neighbour's report counts in proportion to how much its
+// account can be trusted. Creating many fresh accounts is cheap; keeping
+// accounts for days and earning verified reports is not.
+export const ACCOUNT_MATURE_H = 72; // an account counts fully after 3 days
+export const NEW_ACCOUNT_FLOOR = 0.2; // a brand-new account still counts a little
+export const UNKNOWN_TRUST = 0.5; // report scored before trust was recorded
+export const INDEPENDENT_H = 0.5; // river at "alert" band or ≥ 20 mm rain in the last hour
+
+/** Weight in [0, 1] of one account's report as corroboration for others. */
+export function accountTrust(accountAgeH, rep) {
+  const age = Math.min(1, Math.max(NEW_ACCOUNT_FLOOR, (accountAgeH ?? 0) / ACCOUNT_MATURE_H));
+  const record = Math.min(1, Math.max(0, 2 * (rep ?? 0.5))); // 0.5 (no history) -> 1; mostly rejected -> towards 0
+  return age * record;
+}
+
+/**
+ * C: corroboration from distinct nearby reporters, each weighted by its
+ * account trust (report.reporterTrust, recorded when that report was scored),
+ * and by water-level agreement.
+ * Set `weighted: false` to count every account equally (the earlier design).
+ */
+export function corroborationEvidence(report, recent, { weighted = true } = {}) {
   const near = neighboursOf(report, recent);
   const byUser = new Map();
   for (const o of near) if (!byUser.has(o.uid) || timeOf(o) > timeOf(byUser.get(o.uid))) byUser.set(o.uid, o);
   const others = [...byUser.values()];
   const n = others.length;
+  const w = (o) => (weighted ? (o.reporterTrust ?? UNKNOWN_TRUST) : 1);
+  const nEff = others.reduce((a, o) => a + w(o), 0);
   const mine = LEVELS.indexOf(report.waterLevel);
-  const agreement = n ? others.filter((o) => Math.abs(LEVELS.indexOf(o.waterLevel) - mine) <= 1).length / n : 0;
+  const agreeing = others.filter((o) => Math.abs(LEVELS.indexOf(o.waterLevel) - mine) <= 1).reduce((a, o) => a + w(o), 0);
+  const agreement = nEff ? agreeing / nEff : 0;
   const verifiedNearby = others.some((o) => o.status === 'verified');
-  const c = Math.min(1, (1 - Math.exp(-n / 2)) * (0.5 + 0.5 * agreement) + (verifiedNearby ? 0.2 : 0));
-  return { c, corroborators: n, agreement, verifiedNearby };
+  // Neighbours whose accounts already have verified reports: hard for an attacker to fake.
+  const trustedCorroborators = others.filter((o) => (o.reporterVerified ?? 0) > 0).length;
+  const c = Math.min(1, (1 - Math.exp(-nEff / 2)) * (0.5 + 0.5 * agreement) + (verifiedNearby ? 0.2 : 0));
+  return { c, corroborators: n, effectiveCorroborators: Math.round(nEff * 100) / 100, trustedCorroborators, agreement, verifiedNearby };
 }
 
 /** E: photo evidence from EXIF. `exif` is the parsed EXIF ({ lat, lng, takenAt, hasGps, hasTime }) or null. */
@@ -97,14 +123,25 @@ export function decide(score, { tauHigh = TAU_HIGH, tauLow = TAU_LOW } = {}) {
 export function assess(report, ctx) {
   const w = ctx.weights ?? WEIGHTS;
   const hydro = ctx.hydro ?? { h: 0.5 };
-  const corr = corroborationEvidence(report, ctx.recent ?? []);
+  const corr = corroborationEvidence(report, ctx.recent ?? [], { weighted: ctx.sybilWeighting ?? true });
   const photo = photoEvidence(report, ctx.exif ?? null);
   const r = reputation(report.uid, ctx.history);
+  // This report's own weight when it corroborates others (stored with the report).
+  const reporterTrust = accountTrust(ctx.accountAgeH, r);
   const score = w.h * hydro.h + w.c * corr.c + w.e * photo.e + w.r * r;
   const flags = [...photo.flags];
   let decision = decide(score, ctx);
   // Contradicting photo evidence always goes to a person, however high the rest.
   if (flags.length && decision === 'auto_verified') decision = 'review';
+  // Independent-evidence gate: crowd reports and photos can both be produced by
+  // an attacker, so auto-verification also needs something they cannot
+  // easily fake: a river/rain station above normal, a neighbour whose account
+  // already has verified reports, or a verified report nearby.
+  const independent = hydro.h >= INDEPENDENT_H || corr.trustedCorroborators > 0 || corr.verifiedNearby || (ctx.history?.[report.uid]?.verified ?? 0) > 0;
+  if ((ctx.independentGate ?? true) && decision === 'auto_verified' && !independent) {
+    decision = 'review';
+    flags.push('no_independent_evidence');
+  }
   return {
     score: Math.round(score * 1000) / 1000,
     decision,
@@ -114,8 +151,11 @@ export function assess(report, ctx) {
       e: round3(photo.e),
       r: round3(r),
     },
+    reporterTrust: round3(reporterTrust),
+    reporterVerified: ctx.history?.[report.uid]?.verified ?? 0,
     detail: {
       corroborators: corr.corroborators,
+      effectiveCorroborators: corr.effectiveCorroborators,
       agreement: round3(corr.agreement),
       verifiedNearby: corr.verifiedNearby,
       stationId: hydro.stationId ?? null,

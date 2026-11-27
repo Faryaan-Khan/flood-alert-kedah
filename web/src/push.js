@@ -1,5 +1,5 @@
 import { addDoc, collection, serverTimestamp } from 'firebase/firestore';
-import { app, auth, db, dispatcherUrl, pushConfigured, vapidKey } from './firebase.js';
+import { app, appCheck, auth, db, dispatcherUrl, pushConfigured, vapidKey } from './firebase.js';
 
 let swRegistration = null;
 
@@ -22,9 +22,16 @@ export async function registerServiceWorker() {
 /** Calls the dispatcher worker with the user's ID token. */
 export async function callDispatcher(path, body) {
   const token = await auth.currentUser?.getIdToken();
+  const appCheckToken = appCheck
+    ? await import('firebase/app-check').then(({ getToken }) => getToken(appCheck).then((r) => r.token)).catch(() => null)
+    : null;
   const res = await fetch(`${dispatcherUrl}${path}`, {
     method: 'POST',
-    headers: { 'content-type': 'application/json', ...(token ? { authorization: `Bearer ${token}` } : {}) },
+    headers: {
+      'content-type': 'application/json',
+      ...(token ? { authorization: `Bearer ${token}` } : {}),
+      ...(appCheckToken ? { 'x-firebase-appcheck': appCheckToken } : {}),
+    },
     body: JSON.stringify(body),
   });
   const json = await res.json().catch(() => ({}));

@@ -12,11 +12,13 @@ import {
   where,
   getDocs,
   serverTimestamp,
+  writeBatch,
 } from 'firebase/firestore';
 
 let env;
 const ADMIN = 'admin-uid';
 const ALICE = 'alice-uid';
+const ADMIN2 = 'admin2-uid';
 const BOB = 'bob-uid';
 
 const report = (uid, extra = {}) => ({
@@ -39,6 +41,7 @@ const alert = (uid, extra = {}) => ({
   title: 'Water rising near Sungai Kedah',
   message: 'Move valuables upstairs.',
   active: true,
+  approved: true,
   createdBy: uid,
   createdAt: serverTimestamp(),
   ...extra,
@@ -60,6 +63,7 @@ beforeEach(async () => {
     const db = ctx.firestore();
     await setDoc(doc(db, 'districts/kota-setar'), { name: 'Kota Setar', state: 'Kedah', lat: 6.12, lng: 100.37 });
     await setDoc(doc(db, 'users', ADMIN), { role: 'admin', displayName: 'A', createdAt: new Date() });
+    await setDoc(doc(db, 'users', ADMIN2), { role: 'admin', displayName: 'A2', createdAt: new Date() });
     await setDoc(doc(db, 'users', ALICE), { role: 'resident', displayName: 'Alice', createdAt: new Date() });
     await setDoc(doc(db, 'users', BOB), { role: 'resident', displayName: 'Bob', createdAt: new Date() });
     await setDoc(doc(db, 'reports/alice-pending'), { ...report(ALICE), createdAt: new Date() });
@@ -69,6 +73,13 @@ beforeEach(async () => {
 });
 
 const as = (uid) => env.authenticatedContext(uid).firestore();
+// Reports are submitted together with the rate-limit stamp, as the app does.
+const submit = (db, uid, path, data) => {
+  const b = writeBatch(db);
+  b.set(doc(db, path), data);
+  b.update(doc(db, 'users', uid), { lastReportAt: serverTimestamp() });
+  return b.commit();
+};
 const anon = () => env.unauthenticatedContext().firestore();
 
 describe('users', () => {
@@ -91,24 +102,24 @@ describe('users', () => {
 
 describe('reports', () => {
   it('a resident can submit a pending report', async () => {
-    await assertSucceeds(setDoc(doc(as(BOB), 'reports/new'), report(BOB)));
+    await assertSucceeds(submit(as(BOB), BOB, 'reports/new', report(BOB)));
   });
   it('signed-out users cannot submit', async () => {
     await assertFails(setDoc(doc(anon(), 'reports/new'), report(BOB)));
   });
   it('a resident cannot submit a report as someone else', async () => {
-    await assertFails(setDoc(doc(as(BOB), 'reports/new'), report(ALICE)));
+    await assertFails(submit(as(BOB), BOB, 'reports/new', report(ALICE)));
   });
   it('a resident cannot submit an already-verified report', async () => {
-    await assertFails(setDoc(doc(as(BOB), 'reports/new'), report(BOB, { status: 'verified' })));
+    await assertFails(submit(as(BOB), BOB, 'reports/new', report(BOB, { status: 'verified' })));
   });
   it('rejects unknown water levels, unknown districts and positions outside Malaysia', async () => {
-    await assertFails(setDoc(doc(as(BOB), 'reports/n1'), report(BOB, { waterLevel: 'neck' })));
-    await assertFails(setDoc(doc(as(BOB), 'reports/n2'), report(BOB, { district: 'atlantis' })));
-    await assertFails(setDoc(doc(as(BOB), 'reports/n3'), report(BOB, { lat: 51.5, lng: -0.12 })));
+    await assertFails(submit(as(BOB), BOB, 'reports/n1', report(BOB, { waterLevel: 'neck' })));
+    await assertFails(submit(as(BOB), BOB, 'reports/n2', report(BOB, { district: 'atlantis' })));
+    await assertFails(submit(as(BOB), BOB, 'reports/n3', report(BOB, { lat: 51.5, lng: -0.12 })));
   });
   it('rejects a client-chosen timestamp', async () => {
-    await assertFails(setDoc(doc(as(BOB), 'reports/n4'), report(BOB, { createdAt: new Date(2020, 0, 1) })));
+    await assertFails(submit(as(BOB), BOB, 'reports/n4', report(BOB, { createdAt: new Date(2020, 0, 1) })));
   });
   it('anyone can read verified reports; pending ones only by owner and admin', async () => {
     await assertSucceeds(getDoc(doc(anon(), 'reports/alice-verified')));
@@ -220,5 +231,46 @@ describe('street-level alerts, devices and stations', () => {
   });
   it('a photo may carry its original EXIF block', async () => {
     await assertSucceeds(setDoc(doc(as(ALICE), 'reportPhotos/alice-pending'), { uid: ALICE, data: 'data:image/jpeg;base64,AAAA', exif: '/+EAGEV4aWYAAE1N' }));
+  });
+});
+
+describe('report rate limit', () => {
+  it('rejects a report without the rate-limit stamp', async () => {
+    await assertFails(setDoc(doc(as(BOB), 'reports/nostamp'), report(BOB)));
+  });
+  it('rejects a second report within 20 seconds', async () => {
+    await env.withSecurityRulesDisabled((ctx) => updateDoc(doc(ctx.firestore(), 'users', BOB), { lastReportAt: new Date(Date.now() - 5000) }));
+    await assertFails(submit(as(BOB), BOB, 'reports/tooSoon', report(BOB)));
+  });
+  it('allows a report when the last one is older than 20 seconds', async () => {
+    await env.withSecurityRulesDisabled((ctx) => updateDoc(doc(ctx.firestore(), 'users', BOB), { lastReportAt: new Date(Date.now() - 60000) }));
+    await assertSucceeds(submit(as(BOB), BOB, 'reports/later', report(BOB)));
+  });
+  it('users cannot backdate their own stamp', async () => {
+    await assertFails(updateDoc(doc(as(BOB), 'users', BOB), { lastReportAt: new Date(2020, 0, 1) }));
+  });
+});
+
+describe('two-person rule for evacuation orders', () => {
+  const evac = (extra = {}) => alert(ADMIN, { severity: 'evacuate', approved: false, ...extra });
+  it('an evacuation order must start unapproved; other alerts approved', async () => {
+    await assertFails(setDoc(doc(as(ADMIN), 'alerts/e1'), alert(ADMIN, { severity: 'evacuate', approved: true })));
+    await assertSucceeds(setDoc(doc(as(ADMIN), 'alerts/e2'), evac()));
+    await assertFails(setDoc(doc(as(ADMIN), 'alerts/w1'), alert(ADMIN, { approved: false })));
+  });
+  it('the public cannot see an unapproved order', async () => {
+    await env.withSecurityRulesDisabled((ctx) => setDoc(doc(ctx.firestore(), 'alerts/e3'), { ...evac(), createdAt: new Date() }));
+    await assertFails(getDoc(doc(anon(), 'alerts/e3')));
+    await assertSucceeds(getDoc(doc(as(ADMIN2), 'alerts/e3')));
+    await assertSucceeds(getDocs(query(collection(anon(), 'alerts'), where('active', '==', true), where('approved', '==', true))));
+    // A query that does not filter on approval must be refused, not silently include hidden orders.
+    await assertFails(getDocs(query(collection(anon(), 'alerts'), where('active', '==', true))));
+  });
+  it('the author cannot approve their own order; another admin can, once', async () => {
+    await env.withSecurityRulesDisabled((ctx) => setDoc(doc(ctx.firestore(), 'alerts/e4'), { ...evac(), createdAt: new Date() }));
+    const approval = (uid) => ({ approved: true, approvedBy: uid, approvedAt: serverTimestamp() });
+    await assertFails(updateDoc(doc(as(ADMIN), 'alerts/e4'), approval(ADMIN)));
+    await assertFails(updateDoc(doc(as(BOB), 'alerts/e4'), approval(BOB)));
+    await assertSucceeds(updateDoc(doc(as(ADMIN2), 'alerts/e4'), approval(ADMIN2)));
   });
 });

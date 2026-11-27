@@ -38,7 +38,9 @@ service cloud.firestore {
         && request.resource.data.createdAt == request.time;
       allow update: if signedIn() && request.auth.uid == uid
         && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['role', 'createdAt'])
-        && request.resource.data.keys().hasOnly(['displayName', 'role', 'district', 'lang', 'createdAt']);
+        && request.resource.data.keys().hasOnly(['displayName', 'role', 'district', 'lang', 'createdAt', 'lastReportAt'])
+        // The report rate limit stamp can only be set to "now".
+        && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['lastReportAt']) || request.resource.data.lastReportAt == request.time);
       allow delete: if false;
     }
 
@@ -67,7 +69,13 @@ service cloud.firestore {
         && validLatLng(request.resource.data.lat, request.resource.data.lng)
         && request.resource.data.hasPhoto is bool
         && (!('note' in request.resource.data) || (request.resource.data.note is string && request.resource.data.note.size() <= 500))
-        && request.resource.data.createdAt == request.time;
+        && request.resource.data.createdAt == request.time
+        // Rate limit: one report per 20 s per account. The same batch must
+        // stamp users/{uid}.lastReportAt with the server time, and the
+        // previous stamp must be at least 20 s old.
+        && getAfter(/databases/$(database)/documents/users/$(request.auth.uid)).data.lastReportAt == request.time
+        && (!('lastReportAt' in get(/databases/$(database)/documents/users/$(request.auth.uid)).data)
+            || get(/databases/$(database)/documents/users/$(request.auth.uid)).data.lastReportAt < request.time - duration.value(20, 's'));
 
       // Admin review: only status and review fields may change.
       allow update: if isAdmin()
@@ -97,11 +105,14 @@ service cloud.firestore {
     }
 
     match /alerts/{id} {
-      allow read: if true;
+      // Evacuation orders waiting for a second admin are hidden from the public.
+      allow read: if resource.data.approved == true || isAdmin();
       allow create: if isAdmin()
         && request.resource.data.keys().hasOnly(
              ['district', 'severity', 'title', 'message', 'active', 'createdBy', 'createdAt', 'clientCreatedAt', 'expiresAt', 'reportIds',
-              'cells', 'strategy', 'center', 'radiusKm'])
+              'cells', 'strategy', 'center', 'radiusKm', 'approved'])
+        // Two-person rule: evacuation orders start unapproved; other alerts are approved at once.
+        && request.resource.data.approved == (request.resource.data.severity != 'evacuate')
         // Street-level targeting: up to 60 geohash-6 cells (~40 km²).
         && (!('cells' in request.resource.data) || (request.resource.data.cells is list && request.resource.data.cells.size() <= 60))
         && (!('strategy' in request.resource.data) || request.resource.data.strategy in ['district', 'cell', 'device'])
@@ -114,9 +125,18 @@ service cloud.firestore {
         && request.resource.data.createdAt == request.time;
       // Admins can end an alert. Delivery fields (notifiedAt, fcmMessageId) are
       // written by the push worker with service-account credentials.
-      allow update: if isAdmin()
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['active', 'endedAt', 'endedBy'])
-        && request.resource.data.active == false;
+      allow update: if isAdmin() && (
+        // end an alert
+        (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['active', 'endedAt', 'endedBy'])
+          && request.resource.data.active == false)
+        // approve an evacuation order: only a different admin, only once
+        || (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['approved', 'approvedBy', 'approvedAt'])
+          && resource.data.approved == false
+          && request.resource.data.approved == true
+          && request.resource.data.approvedBy == request.auth.uid
+          && resource.data.createdBy != request.auth.uid
+          && request.resource.data.approvedAt == request.time)
+      );
       allow delete: if false;
     }
 

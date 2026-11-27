@@ -10,6 +10,7 @@ All numbers here come from the scripts in this repository and can be regenerated
 | `raw/alert-latency-emulator.csv` | One row per alert-latency trial |
 | `raw/alert-latency-emulator-summary.json` | Mean, SD, min, p50, p95, max per latency stage |
 | `verification/` | Automatic-verification study: calibration grid, test results, τ sweep, summary |
+| `security/` | Fake-report (Sybil) attack study |
 | `fanout/` | Fan-out study: targeting per event, dispatch latency, cost per alert, summary |
 | `charts/*.png`, `charts/*.pdf` | Figures sized for one IEEE column (3.5 in), 300 dpi |
 
@@ -22,14 +23,14 @@ All numbers here come from the scripts in this repository and can be regenerated
 | Network | localhost (no internet round trip) |
 | Plan | Spark (free); no paid services used |
 | Load tool | k6 2.4.0, generated on the same machine |
-| Security rules | enabled for every request (the same rules as production) |
+| Security rules | enabled for every request (the same rules as production, including the 20 s per-account report rate limit and the evacuation-approval rule) |
 | Data | 12 districts, 24 sample relief centres, 7 demo reports at the start; reports created by the test accumulate |
 
 ### Flood-surge load test (`k6/flood-surge.js`)
 
 - **Stages:** ramp for 5 s to each level, then hold for 45 s at 10, 25, 50, 100, 200 and 400 concurrent virtual users (VUs). Only requests made while holding a level count toward it.
-- **Users:** 60 resident accounts created in the Auth emulator; each request carries a real Firebase ID token, so security rules are evaluated.
-- **Request mix per iteration:** 10% submit a flood report (Firestore commit with server timestamp), 40% read active alerts, 35% read the last 24 h of verified reports (map layer), 15% read the public alert feed from the dispatcher.
+- **Users:** 2,000 resident accounts with profiles, created in the Auth emulator; each request carries a real Firebase ID token, so security rules are evaluated. Reports rotate through the accounts so none exceeds the 20 s rate limit. The API ran with `RATE_LIMITS=off`, because the test sends thousands of users' traffic from one IP.
+- **Request mix:** every 10th iteration submits a flood report (one atomic commit: the report with a server timestamp plus the account's rate-limit stamp); the rest read active alerts (45%), the last 24 h of verified reports for the map (40%) or the public alert feed (15%).
 - **Think time:** 0.5–1.5 s random between requests, like a person using the app.
 - **Throughput** = requests completed during the 45 s hold ÷ 45 s.
 
@@ -41,41 +42,45 @@ All numbers here come from the scripts in this repository and can be regenerated
 
 ### Load test
 
+Run of 27 Nov 2026, after the security hardening (rate-limit and approval rules on).
+
 | VUs | Requests | Throughput (req/s) | p50 (ms) | p95 (ms) | p99 (ms) | Errors |
 |---:|---:|---:|---:|---:|---:|---:|
-| 10 | 440 | 9.8 | 8.2 | 25.4 | 27.8 | 0% |
-| 25 | 1,116 | 24.8 | 7.6 | 25.7 | 28.9 | 0% |
-| 50 | 2,227 | 49.5 | 6.8 | 24.3 | 29.1 | 0% |
-| 100 | 4,461 | 99.1 | 5.2 | 20.1 | 28.4 | 0% |
-| 200 | 8,883 | 197.4 | 4.6 | 22.8 | 36.3 | 0% |
-| 400 | 9,995 | 222.1 | 16.1 | 5,833 | 16,385 | 0% |
+| 10 | 437 | 9.7 | 9.8 | 87.9 | 119.1 | 0% |
+| 25 | 1,104 | 24.5 | 8.6 | 88.2 | 114.3 | 0% |
+| 50 | 2,216 | 49.2 | 7.8 | 84.1 | 105.1 | 0% |
+| 100 | 4,402 | 97.8 | 7.3 | 135.1 | 304.9 | 0% |
+| 200 | 5,240 | 116.4 | 6.8 | 8,331 | 17,623 | 0% |
+| 400 | 4,744 | 105.4 | 6.3 | 4,069 | 38,613 | 0% |
 
 p95 by request type (ms):
 
 | Request | 10 | 25 | 50 | 100 | 200 | 400 VUs |
 |---|---:|---:|---:|---:|---:|---:|
-| Read active alerts | 8.4 | 8.4 | 7.6 | 6.2 | 5.3 | 222 |
-| Read verified reports (map) | 26.2 | 26.3 | 26.1 | 21.4 | 24.2 | 730 |
-| Public alert feed (dispatcher, cached) | 3.3 | 2.9 | 2.8 | 2.3 | 2.1 | 19.2 |
-| Submit flood report | 28.7 | 29.5 | 29.1 | 30.3 | 39.2 | 16,596 |
+| Read active alerts | 11.9 | 10.3 | 10.0 | 7.9 | 7.8 | 7.7 |
+| Read verified reports (map) | 24.6 | 24.1 | 19.9 | 20.0 | 22.9 | 26.9 |
+| Public alert feed (dispatcher, cached) | 3.5 | 3.4 | 2.7 | 1.9 | 1.7 | 1.8 |
+| Submit flood report | 135.6 | 120.0 | 112.5 | 371.6 | 20,536 | 40,036 |
 
 ![Load test](charts/load-test-emulator.png)
 ![p95 by request type](charts/endpoints-emulator.png)
 
-**Reading.** Throughput grows linearly with users up to 200 VUs (197 req/s) with p95 under 40 ms and no errors. At 400 VUs throughput stops growing (222 req/s) and report submissions queue up (p95 16.6 s), while reads stay below 1 s. No request failed at any level. The bottleneck at 400 VUs is the single-process Firestore emulator handling writes on the same laptop that generates the load; it is a limit of the test setup, not of Cloud Firestore, which scales writes across servers. A live run is needed to state cloud capacity.
+**Reading.** Up to 100 VUs throughput grows linearly (98 req/s) with no errors and report submissions under 0.4 s at p95. From 200 VUs the single-process Firestore emulator cannot keep up with report writes, which queue (p95 20–40 s), so total throughput levels off at about 105–116 req/s. Reads are unaffected at every level (p95 under 30 ms), and no request failed. The bottleneck is the emulator processing writes on the same laptop that generates the load; Cloud Firestore scales writes across servers, so a live run is needed to state cloud capacity.
+
+**Cost of the security rules.** An earlier run of the same test without the rate-limit and approval rules (one write per report instead of a two-document commit with extra rule lookups) reached 197 req/s at 200 VUs with report p95 of 39 ms, and the emulator saturated only at 400 VUs. The hardening roughly halves the write capacity of the emulator; it does not affect reads.
 
 ### Alert latency (50 trials)
 
 | Stage (time after the admin presses publish) | Median | p95 | Max |
 |---|---:|---:|---:|
-| Firestore acknowledges the alert write | 45.4 ms | 88.4 ms | 99.6 ms |
-| Resident's app receives the alert (real-time listener) | 46.9 ms | 91.5 ms | 101.5 ms |
-| Dispatcher confirms push sent (FCM simulated) | 110.4 ms | 171.2 ms | 208.1 ms |
-| Time inside the dispatcher | 62 ms | 88 ms | 103 ms |
+| Firestore acknowledges the alert write | 13.3 ms | 22.5 ms | 31.5 ms |
+| Resident's app receives the alert (real-time listener) | 14.3 ms | 23.7 ms | 32.6 ms |
+| Dispatcher confirms push sent (FCM simulated) | 31.1 ms | 52.2 ms | 59.1 ms |
+| Time inside the dispatcher | 16 ms | 26 ms | 29 ms |
 
 ![Alert latency](charts/alert-latency-emulator.png)
 
-**Reading.** On the emulator, an open app receives a new alert about 47 ms after an admin publishes it, and the push is dispatched within about 110 ms. Zhang et al. (2025) report 410–450 ms for FCM alert delivery. The two are **not directly comparable**: these numbers exclude internet round trips and Google's FCM delivery to the device. They show that the system's own processing adds well under 0.2 s.
+**Reading.** On the emulator, an open app receives a new alert about 14 ms after an admin publishes it, and the push is dispatched within about 31 ms. (An earlier run, taken straight after a heavier load test, measured 47 ms and 110 ms; the difference is the state of the laptop and emulator, which is why these are reported only as an upper bound on the system's own processing time.) Zhang et al. (2025) report 410–450 ms for FCM alert delivery. The two are **not directly comparable**: these numbers exclude internet round trips and Google's FCM delivery to the device.
 
 ## Threats to validity
 
@@ -93,52 +98,78 @@ Method: [`sim/run-verification.mjs`](../sim/run-verification.mjs), process model
 
 ### Setup
 
-- **Scenarios** (seeded, 48 h each): 8 flood events (radius 0.4–2.5 km, 6–18 h) and 4 heavy-rain episodes without flooding in Kedah; 24 SAMPLE river stations with 15-min readings (rain leads floods by 1–2 h; 15% of stations offline); 3,000 reporters (85% honest, 10% careless, 5% malicious; 60–80% new accounts) with prior review histories; true reports inside flood areas (55% with a photo; EXIF location kept 60%, time 85%).
-- **False reports:** pranks at random places and times (old, foreign or no photo), honest mistakes during heavy rain with no flood, and coordinated clusters of 4–6 new accounts reporting the same spot within 30 min.
+- **Scenarios** (seeded, 48 h each): 8 flood events (radius 0.4–2.5 km, 6–18 h) and 4 heavy-rain episodes without flooding in Kedah; 24 SAMPLE river stations with 15-min readings (rain leads floods by 1–2 h; 15% of stations offline); 3,000 reporters (85% honest, 10% careless, 5% malicious; 60–80% new accounts, created around the event period) with prior review histories; true reports inside flood areas (55% with a photo; EXIF location kept 60%, time 85%).
+- **False reports:** pranks at random places and times (old, foreign or no photo), honest mistakes during heavy rain with no flood, and coordinated clusters of 4–6 accounts created 0.5–6 h before reporting the same spot within 30 min.
 - **Mixes:** *normal* (≈12% false; 60 pranks, 6 mistakes per rain episode, 2 clusters) and *hard* (≈38% false; 300 pranks, 25 mistakes per episode, 8 clusters).
-- **Process:** score on arrival; re-score neighbours within 1 km on each new report and everything every 15 min; uncertain reports go to an admin after 10 min; the admin answers 20 min later and is always right (an upper bound); reports still below τ_low after 3 h are dismissed.
-- **Calibration:** grid of 56 weight sets × 15 threshold pairs on seeds 101–103 in both mixes. Constraint: auto-verify precision ≥ 0.995 in every scenario and ≤ 1% of true reports dismissed; objective: most admin work saved. 95 of 840 settings met the constraint. **Chosen: wH 0.1, wC 0.6, wE 0.1, wR 0.2, τ_high 0.75, τ_low 0.35.**
-- **Test:** unseen seeds 1–10 in both mixes (≈835 and ≈1,181 reports per scenario). Baselines: an admin reviews everything; corroboration only (C with weight 1, same thresholds). Ablations: one component removed, the others rescaled, same thresholds.
+- **Process:** score on arrival; re-score neighbours within 1 km on each new report and everything every 15 min; uncertain reports go to an admin after 10 min; the admin answers 20 min later and is always right (an upper bound); reports still below τ_low after 3 h are dismissed. Account-trust weighting and the independent-evidence gate ([security](../docs/security.md#fake-reports-t1t3-in-detail)) are on.
+- **Calibration:** grid of 81 weight sets × 15 threshold pairs (1215 settings) on seeds 101–103 in both mixes. Constraint: auto-verify precision ≥ 0.995 in every scenario and ≤ 1% of true reports dismissed; objective: most admin work saved. 301 settings met the constraint. **Chosen: wH 0.2, wC 0.6, wE 0.1, wR 0.1, τ_high 0.65, τ_low 0.3.**
+- **Test:** unseen seeds 1–10 in both mixes (≈850 and ≈1,200 reports per scenario). Baselines: an admin reviews everything; corroboration only as first designed (C alone, every account counts equally, no gate). Ablations: one component removed, the others rescaled, same thresholds.
 
 ### Results: normal mix (10 scenarios, means)
 
 | Setting | Auto-verify precision (min) | True reports auto-verified | Admin workload saved | True reports dismissed | False reports published per scenario | Median min to publish a true report |
 |---|---:|---:|---:|---:|---:|---:|
-| Admin reviews all | 1.000 (1.000) | 0.0% | 0.0% | 0.0% | 0.0 | 20.5 |
-| Corroboration only | 0.990 (0.987) | 95.8% | 95.3% | 0.0% | 6.7 | 0.6 |
-| Full score (chosen) | 1.000 (0.999) | 87.3% | 87.0% | 0.0% | 0.1 | 0.7 |
-| without H (river/rain) | 1.000 (1.000) | 94.3% | 93.2% | 0.0% | 0.0 | 0.6 |
-| without C (corroboration) | 0.969 (0.942) | 9.7% | 19.8% | 5.0% | 2.2 | 34.4 |
-| without E (photo EXIF) | 1.000 (0.999) | 95.1% | 94.0% | 0.0% | 0.1 | 0.6 |
-| without R (reputation) | 1.000 (0.999) | 95.2% | 94.2% | 0.0% | 0.1 | 0.6 |
+| Admin reviews all | 1.000 (1.000) | 0.0% | 0.0% | 0.00% | 0.0 | 20.5 |
+| Corroboration only | 0.989 (0.982) | 95.8% | 95.3% | 0.02% | 7.8 | 0.6 |
+| Full score (chosen) | 1.000 (0.999) | 92.5% | 92.0% | 0.03% | 0.1 | 0.6 |
+| without H (river/rain) | 0.999 (0.997) | 93.1% | 92.8% | 0.04% | 0.4 | 0.6 |
+| without C (corroboration) | 0.971 (0.927) | 25.2% | 34.3% | 5.69% | 5.2 | 32.9 |
+| without E (photo EXIF) | 0.999 (0.997) | 93.3% | 92.8% | 0.02% | 0.4 | 0.6 |
+| without R (reputation) | 1.000 (0.999) | 92.8% | 92.7% | 0.06% | 0.2 | 0.6 |
 
 ### Results: hard mix (10 scenarios, means)
 
 | Setting | Auto-verify precision (min) | True reports auto-verified | Admin workload saved | True reports dismissed | False reports published per scenario | Median min to publish a true report |
 |---|---:|---:|---:|---:|---:|---:|
-| Admin reviews all | 1.000 (1.000) | 0.0% | 0.0% | 0.0% | 0.0 | 20.5 |
-| Corroboration only | 0.954 (0.928) | 95.9% | 90.6% | 0.0% | 31.9 | 0.6 |
-| Full score (chosen) | 0.999 (0.992) | 87.0% | 82.6% | 0.0% | 0.8 | 0.7 |
-| without H (river/rain) | 0.998 (0.991) | 94.0% | 87.0% | 0.0% | 1.5 | 0.6 |
-| without C (corroboration) | 0.877 (0.773) | 9.5% | 30.7% | 5.3% | 8.9 | 34.4 |
-| without E (photo EXIF) | 0.992 (0.975) | 95.0% | 87.9% | 0.0% | 5.2 | 0.6 |
-| without R (reputation) | 0.996 (0.974) | 95.2% | 88.7% | 0.0% | 2.6 | 0.6 |
+| Admin reviews all | 1.000 (1.000) | 0.0% | 0.0% | 0.00% | 0.0 | 20.5 |
+| Corroboration only | 0.954 (0.931) | 95.9% | 90.9% | 0.02% | 33.2 | 0.6 |
+| Full score (chosen) | 0.998 (0.989) | 92.4% | 88.7% | 0.03% | 1.5 | 0.6 |
+| without H (river/rain) | 0.996 (0.992) | 93.1% | 89.6% | 0.04% | 2.5 | 0.6 |
+| without C (corroboration) | 0.893 (0.752) | 24.9% | 42.5% | 5.74% | 20.8 | 32.8 |
+| without E (photo EXIF) | 0.998 (0.993) | 93.3% | 89.2% | 0.02% | 1.8 | 0.6 |
+| without R (reputation) | 0.998 (0.993) | 92.8% | 90.2% | 0.06% | 1.7 | 0.6 |
 
 What happened to each kind of report with the chosen setting (hard mix, all 10 scenarios):
 
 | Report type | Reports | Auto-verified | Auto-dismissed | To admin |
 |---|---:|---:|---:|---:|
-| True flood report | 7415 | 6428 | 0 | 987 |
-| Prank (random place; old, foreign or no photo) | 3000 | 2 | 2936 | 62 |
-| Honest mistake during heavy rain | 1000 | 6 | 373 | 621 |
-| Coordinated fake cluster | 399 | 0 | 6 | 393 |
+| True flood report | 7619 | 7049 | 2 | 568 |
+| Prank (random place; old, foreign or no photo) | 3000 | 7 | 2959 | 34 |
+| Honest mistake during heavy rain | 1000 | 8 | 477 | 515 |
+| Coordinated fake cluster | 408 | 0 | 171 | 237 |
 
 ![Admin workload saved](charts/verification-workload.png)
 ![Threshold trade-off](charts/verification-tau-sweep.png)
 
-**Reading.** The full score removed about 83–87% of the admin's work and published true reports in under a minute instead of about 20 minutes, without dismissing a single true report. Its auto-verify precision stayed at 0.999–1.000. Corroboration alone saved slightly more work but published 6.7 (normal) and 31.9 (hard) false reports per scenario, including coordinated fake clusters; the full score published 0.1 and 0.8, and auto-verified none of the 492 coordinated fakes. Removing river data, photo metadata or reputation lets more false reports through in the hard mix (1.5, 5.2 and 2.6 per scenario instead of 0.8); removing corroboration leaves only 10% of true reports auto-verified. In the threshold sweep, precision reaches 1.0 from τ_high = 0.7, while the share of true reports verified automatically falls sharply above 0.75.
+**Reading.** The full score removed 89–92% of the admin's work and published true reports in under a minute instead of about 20 minutes, while dismissing only 0.03% of true reports. Its auto-verify precision was 0.998–1.000. Corroboration alone saved slightly more work but published 7.8 (normal) and 33.2 (hard) false reports per scenario; the full score published 0.1 and 1.5, and auto-verified none of the 507 coordinated fakes. Removing river data, photo metadata or reputation lets more false reports through in the hard mix (2.5, 1.8 and 1.7 per scenario instead of 1.5); removing corroboration leaves only 25% of true reports auto-verified.
 
 **Limits.** The scenarios come from a model whose parameters are assumptions; the weights should be re-calibrated on real labelled reports. Admins are assumed always right.
+
+## Fake-report attack (Sybil)
+
+Method: [`sim/run-sybil.mjs`](../sim/run-sybil.mjs); defences: [`docs/security.md`](../docs/security.md). **Synthetic data.**
+
+### Setup
+
+Into each of the 10 normal-mix test scenarios (built-in fake clusters removed) an attacker injects one attack: *k* accounts each report waist-deep water at the same spot, at least 5 km from any real flood, all within 30 minutes. Three attacker profiles: new accounts (created 0.5–6 h earlier) with no photo; new accounts with photos whose EXIF is forged to match the fake reports; and accounts prepared 4–10 days in advance (no history) with forged EXIF. The attack *succeeds* in a scenario if at least one fake report is auto-verified, i.e. appears on the public map without a person checking it. Settings: the chosen weights and thresholds above.
+
+### Results: share of scenarios where the attack succeeded
+
+| Attacker | Defence | 3 accounts | 5 | 10 | 20 | 50 |
+|---|---|---:|---:|---:|---:|---:|
+| New accounts, no photo | none (every account equal, no gate) | 0% | 20% | 100% | 100% | 100% |
+| New accounts, no photo | account trust | 0% | 0% | 0% | 10% | 100% |
+| New accounts, no photo | **trust + evidence gate (in use)** | 0% | 0% | 0% | 0% | 0% |
+| New accounts, forged EXIF | none (every account equal, no gate) | 0% | 100% | 100% | 100% | 100% |
+| New accounts, forged EXIF | account trust | 0% | 0% | 0% | 100% | 100% |
+| New accounts, forged EXIF | **trust + evidence gate (in use)** | 0% | 0% | 0% | 0% | 0% |
+| Accounts aged 4–10 days, forged EXIF | none (every account equal, no gate) | 0% | 100% | 100% | 100% | 100% |
+| Accounts aged 4–10 days, forged EXIF | account trust | 0% | 100% | 100% | 100% | 100% |
+| Accounts aged 4–10 days, forged EXIF | **trust + evidence gate (in use)** | 0% | 10% | 0% | 0% | 0% |
+
+![Sybil attack](charts/sybil-attack.png)
+
+**Reading.** Without defences, five or more accounts were enough to publish a fake flood almost every time. Weighting by account trust stops new-account attacks of up to about 10 accounts, but not 20–50 new accounts or a handful of aged accounts with forged photos. With the independent-evidence gate added (the design in use), the attack succeeded in 1 of 150 attack scenarios (5 aged accounts with forged EXIF, in one scenario); in every other case the fakes were held for an admin or dismissed. The cost is a small drop in true reports verified automatically (95.8% → 92.5%); those go to the admin queue instead.
 
 ## Alert fan-out
 
@@ -181,6 +212,7 @@ python scripts/make-charts.py --target emulator
 
 # contributions (fan-out part B needs the Firestore emulator)
 node sim/run-verification.mjs
+node sim/run-sybil.mjs
 node sim/run-fanout.mjs
 python scripts/make-contribution-charts.py
 ```

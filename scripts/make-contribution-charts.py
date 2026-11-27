@@ -147,7 +147,35 @@ def fanout():
     save(fig, "fanout-cost")
 
 
+def sybil():
+    rows = read(RES / "security" / "sybil-attack.csv")
+    profiles = [
+        ("fresh", "New accounts"),
+        ("fresh+exif", "New accounts,\nforged photo EXIF"),
+        ("aged+exif", "Accounts aged 4-10 days,\nforged photo EXIF"),
+    ]
+    defences = [("none", "no defence", "#9aa5b1", "o"), ("trust", "account trust", ORANGE, "s"), ("trust+gate", "trust + evidence gate (in use)", BLUE, "^")]
+    fig, axes = plt.subplots(1, 3, figsize=(COL_W * 2, 2.1), sharey=True)
+    for ax, (pk, title) in zip(axes, profiles):
+        for dk, label, color, mk in defences:
+            r = [x for x in rows if x["profile"] == pk and x["defence"] == dk]
+            ax.plot([int(x["accounts"]) for x in r], [100 * float(x["attackSuccessRate"]) for x in r], color=color, lw=2, marker=mk, ms=4, label=label)
+        ax.set_xscale("log")
+        ax.set_xticks([3, 5, 10, 20, 50])
+        ax.set_xticklabels(["3", "5", "10", "20", "50"])
+        ax.minorticks_off()
+        ax.set_title(title, loc="left", color=INK, fontsize=7.5)
+        ax.set_xlabel("Fake accounts in the attack")
+        ax.set_ylim(-5, 105)
+    axes[0].set_ylabel("Attacks with a fake\nreport auto-published (%)")
+    handles, labels = axes[0].get_legend_handles_labels()
+    fig.legend(handles, labels, loc="lower center", bbox_to_anchor=(0.5, -0.12), ncol=3, fontsize=7, frameon=False)
+    save(fig, "sybil-attack")
+
+
 if __name__ == "__main__":
+    if (RES / "security" / "sybil-attack.csv").exists():
+        sybil()
     if (RES / "fanout" / "targeting-per-event.csv").exists():
         fanout()
     if (RES / "verification" / "test-results.csv").exists():

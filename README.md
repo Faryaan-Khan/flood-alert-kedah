@@ -40,6 +40,11 @@ Banjir Alert Kedah turns residents into the sensor network. They report flooding
 - **Street-level alerts:** target the geohash cells around a flood instead of a whole district
 - Dashboard of reports per district and status
 
+**Security**
+- Fake-account resistance (account-trust weighting, independent-evidence gate), rate limits, Firebase App Check against bots
+- Two-person rule: an evacuation order is sent only after a second admin approves it; optional MFA for admins
+- Signed alert feeds (Ed25519), strict security headers, 39 security-rules tests ([threat model](docs/security.md))
+
 **For other systems**
 - Verified alerts published as an open **CAP 1.2** feed (the Common Alerting Protocol used by public warning systems) and as JSON
 
@@ -78,16 +83,19 @@ Details: [docs/architecture.md](docs/architecture.md).
 
 ## Results
 
-From the [evaluation](results/README.md) on the Firebase emulators (one laptop, security rules on, 0% errors at every level):
+From the [evaluation](results/README.md) on the Firebase emulators (one laptop, all security rules on, 0% errors at every level):
 
 | Concurrent users | 10 | 25 | 50 | 100 | 200 | 400 |
 |---|---:|---:|---:|---:|---:|---:|
-| Throughput (req/s) | 9.8 | 24.8 | 49.5 | 99.1 | 197.4 | 222.1 |
-| p95 response (ms) | 25 | 26 | 24 | 20 | 23 | 5,833 |
+| Throughput (req/s) | 9.7 | 24.5 | 49.2 | 97.8 | 116.4 | 105.4 |
+| p95 response, reads (ms) | 25 | 24 | 20 | 20 | 23 | 27 |
+| p95 response, report submission (ms) | 136 | 120 | 113 | 372 | 20,536 | 40,036 |
 
-An open app receives a new alert a median **47 ms** after an admin publishes it (p95 92 ms), and the push is dispatched in a median 110 ms. These are emulator figures on localhost; a live run is planned.
+The emulator's single process saturates on report writes from 200 users; reads stay fast throughout. An open app receives a new alert a median **14 ms** after an admin publishes it, and the push is dispatched in a median 31 ms. These are emulator figures on localhost; a live run is planned.
 
-**Automatic verification** (20 synthetic test scenarios, 12–38% false reports): 83–87% less admin work, auto-verify precision 0.999–1.000, no true report dismissed, true reports public in under a minute instead of ~20; none of 492 coordinated fake reports was auto-verified (corroboration alone let 6.7–31.9 false reports per scenario through).
+**Automatic verification** (20 synthetic test scenarios, 12–38% false reports): 89–92% less admin work, auto-verify precision 0.998–1.000, 0.03% of true reports dismissed, true reports public in under a minute instead of ~20; none of 507 coordinated fake reports was auto-verified (corroboration alone let 7.8–33.2 false reports per scenario through).
+
+**Attack resistance** (150 injected fake-report attacks of 3–50 accounts, incl. forged photo EXIF and accounts prepared days in advance): 1 succeeded with the defences in use, against 112 of 150 with none.
 
 **Street-level alerts** (200k synthetic subscribers, 80 floods): geohash-cell topics alert ~770 phones per flood instead of ~16,700 (district) or ~43,900 (25 km radius), still reaching everyone in the flooded area, at the same ~125 ms dispatch and ~$0.0035 per 1,000 alerts; per-device sending costs ~80× more.
 
@@ -114,7 +122,7 @@ Open http://localhost:5173 and sign in as `admin@demo.test` or `resident1@demo.t
 ## Tests
 
 ```bash
-npm test            # 32 security-rules tests + 47 unit tests on the Firestore emulator
+npm test            # 39 security-rules tests + 57 unit tests on the Firestore emulator
 npm run test:unit   # unit tests only
 ```
 
@@ -130,7 +138,7 @@ CI runs both and builds the app on every push.
 | [Street-level targeting and fan-out](docs/targeting-and-fanout.md) | geohash cells, delivery strategies, safe routing |
 | [Crowd-corroboration score](docs/corroboration-score.md) | the corroboration component in detail |
 | [Dispatcher API](docs/api.md) | push endpoints and the open CAP/JSON feeds |
-| [Security and privacy](docs/security.md) | roles, rules, what is public |
+| [Security, abuse resistance and availability](docs/security.md) | threat model, fake-report defences, hijack protection, what is public |
 | [Deployment](docs/deployment.md) | going live on free plans |
 | [Evaluation](results/README.md) | load-test and latency method and results |
 

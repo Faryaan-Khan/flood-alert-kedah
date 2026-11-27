@@ -12,6 +12,13 @@ const env = {
   APP_URL: process.env.APP_URL ?? 'http://localhost:5173',
   ALLOWED_ORIGINS: process.env.ALLOWED_ORIGINS ?? '*',
   CAP_STATUS: process.env.CAP_STATUS ?? 'Test',
+  RATE_LIMITS: process.env.RATE_LIMITS ?? 'on',
+  CAP_SIGNING_KEY: process.env.CAP_SIGNING_KEY,
+  CAP_PUBLIC_KEY: process.env.CAP_PUBLIC_KEY,
+  APPCHECK_REQUIRED: process.env.APPCHECK_REQUIRED,
+  FIREBASE_PROJECT_NUMBER: process.env.FIREBASE_PROJECT_NUMBER,
+  ADMIN_MFA_REQUIRED: process.env.ADMIN_MFA_REQUIRED,
+  FCM_MOCK_URL: process.env.FCM_MOCK_URL,
 };
 const port = Number(process.env.PORT ?? 8787);
 

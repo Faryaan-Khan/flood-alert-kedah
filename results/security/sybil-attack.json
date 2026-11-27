@@ -1,0 +1,458 @@
+{
+  "syntheticData": true,
+  "seeds": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10
+  ],
+  "sizes": [
+    3,
+    5,
+    10,
+    20,
+    50
+  ],
+  "profiles": [
+    "fresh",
+    "fresh+exif",
+    "aged+exif"
+  ],
+  "defences": {
+    "none": {
+      "sybilWeighting": false,
+      "independentGate": false
+    },
+    "trust": {
+      "sybilWeighting": true,
+      "independentGate": false
+    },
+    "trust+gate": {
+      "sybilWeighting": true,
+      "independentGate": true
+    }
+  },
+  "chosen": {
+    "weights": {
+      "h": 0.2,
+      "c": 0.6,
+      "e": 0.1,
+      "r": 0.1
+    },
+    "tauHigh": 0.65,
+    "tauLow": 0.3
+  },
+  "rows": [
+    {
+      "profile": "fresh",
+      "accounts": 3,
+      "defence": "none",
+      "attackSuccessRate": 0,
+      "fakesAutoVerifiedShare": 0,
+      "fakesSentToAdminShare": 1,
+      "trueReportsAutoVerified": 0.9577408620104647
+    },
+    {
+      "profile": "fresh",
+      "accounts": 3,
+      "defence": "trust",
+      "attackSuccessRate": 0,
+      "fakesAutoVerifiedShare": 0,
+      "fakesSentToAdminShare": 0,
+      "trueReportsAutoVerified": 0.9245138046331605
+    },
+    {
+      "profile": "fresh",
+      "accounts": 3,
+      "defence": "trust+gate",
+      "attackSuccessRate": 0,
+      "fakesAutoVerifiedShare": 0,
+      "fakesSentToAdminShare": 0,
+      "trueReportsAutoVerified": 0.9245138046331605
+    },
+    {
+      "profile": "fresh",
+      "accounts": 5,
+      "defence": "none",
+      "attackSuccessRate": 0.2,
+      "fakesAutoVerifiedShare": 0.2,
+      "fakesSentToAdminShare": 0.78,
+      "trueReportsAutoVerified": 0.9577408620104647
+    },
+    {
+      "profile": "fresh",
+      "accounts": 5,
+      "defence": "trust",
+      "attackSuccessRate": 0,
+      "fakesAutoVerifiedShare": 0,
+      "fakesSentToAdminShare": 0.38,
+      "trueReportsAutoVerified": 0.9245138046331605
+    },
+    {
+      "profile": "fresh",
+      "accounts": 5,
+      "defence": "trust+gate",
+      "attackSuccessRate": 0,
+      "fakesAutoVerifiedShare": 0,
+      "fakesSentToAdminShare": 0.38,
+      "trueReportsAutoVerified": 0.9245138046331605
+    },
+    {
+      "profile": "fresh",
+      "accounts": 10,
+      "defence": "none",
+      "attackSuccessRate": 1,
+      "fakesAutoVerifiedShare": 1,
+      "fakesSentToAdminShare": 0,
+      "trueReportsAutoVerified": 0.9577408620104647
+    },
+    {
+      "profile": "fresh",
+      "accounts": 10,
+      "defence": "trust",
+      "attackSuccessRate": 0,
+      "fakesAutoVerifiedShare": 0,
+      "fakesSentToAdminShare": 0.86,
+      "trueReportsAutoVerified": 0.9245138046331605
+    },
+    {
+      "profile": "fresh",
+      "accounts": 10,
+      "defence": "trust+gate",
+      "attackSuccessRate": 0,
+      "fakesAutoVerifiedShare": 0,
+      "fakesSentToAdminShare": 0.86,
+      "trueReportsAutoVerified": 0.9245138046331605
+    },
+    {
+      "profile": "fresh",
+      "accounts": 20,
+      "defence": "none",
+      "attackSuccessRate": 1,
+      "fakesAutoVerifiedShare": 1,
+      "fakesSentToAdminShare": 0,
+      "trueReportsAutoVerified": 0.9577408620104647
+    },
+    {
+      "profile": "fresh",
+      "accounts": 20,
+      "defence": "trust",
+      "attackSuccessRate": 0.1,
+      "fakesAutoVerifiedShare": 0.1,
+      "fakesSentToAdminShare": 0.9,
+      "trueReportsAutoVerified": 0.9245138046331605
+    },
+    {
+      "profile": "fresh",
+      "accounts": 20,
+      "defence": "trust+gate",
+      "attackSuccessRate": 0,
+      "fakesAutoVerifiedShare": 0,
+      "fakesSentToAdminShare": 1,
+      "trueReportsAutoVerified": 0.9245138046331605
+    },
+    {
+      "profile": "fresh",
+      "accounts": 50,
+      "defence": "none",
+      "attackSuccessRate": 1,
+      "fakesAutoVerifiedShare": 1,
+      "fakesSentToAdminShare": 0,
+      "trueReportsAutoVerified": 0.9577408620104647
+    },
+    {
+      "profile": "fresh",
+      "accounts": 50,
+      "defence": "trust",
+      "attackSuccessRate": 1,
+      "fakesAutoVerifiedShare": 1,
+      "fakesSentToAdminShare": 0,
+      "trueReportsAutoVerified": 0.9245138046331605
+    },
+    {
+      "profile": "fresh",
+      "accounts": 50,
+      "defence": "trust+gate",
+      "attackSuccessRate": 0,
+      "fakesAutoVerifiedShare": 0,
+      "fakesSentToAdminShare": 1,
+      "trueReportsAutoVerified": 0.9245138046331605
+    },
+    {
+      "profile": "fresh+exif",
+      "accounts": 3,
+      "defence": "none",
+      "attackSuccessRate": 0,
+      "fakesAutoVerifiedShare": 0,
+      "fakesSentToAdminShare": 1,
+      "trueReportsAutoVerified": 0.9577408620104647
+    },
+    {
+      "profile": "fresh+exif",
+      "accounts": 3,
+      "defence": "trust",
+      "attackSuccessRate": 0,
+      "fakesAutoVerifiedShare": 0,
+      "fakesSentToAdminShare": 0.43333333333333335,
+      "trueReportsAutoVerified": 0.9245138046331605
+    },
+    {
+      "profile": "fresh+exif",
+      "accounts": 3,
+      "defence": "trust+gate",
+      "attackSuccessRate": 0,
+      "fakesAutoVerifiedShare": 0,
+      "fakesSentToAdminShare": 0.43333333333333335,
+      "trueReportsAutoVerified": 0.9245138046331605
+    },
+    {
+      "profile": "fresh+exif",
+      "accounts": 5,
+      "defence": "none",
+      "attackSuccessRate": 1,
+      "fakesAutoVerifiedShare": 1,
+      "fakesSentToAdminShare": 0,
+      "trueReportsAutoVerified": 0.9577408620104647
+    },
+    {
+      "profile": "fresh+exif",
+      "accounts": 5,
+      "defence": "trust",
+      "attackSuccessRate": 0,
+      "fakesAutoVerifiedShare": 0,
+      "fakesSentToAdminShare": 0.94,
+      "trueReportsAutoVerified": 0.9245138046331605
+    },
+    {
+      "profile": "fresh+exif",
+      "accounts": 5,
+      "defence": "trust+gate",
+      "attackSuccessRate": 0,
+      "fakesAutoVerifiedShare": 0,
+      "fakesSentToAdminShare": 0.94,
+      "trueReportsAutoVerified": 0.9245138046331605
+    },
+    {
+      "profile": "fresh+exif",
+      "accounts": 10,
+      "defence": "none",
+      "attackSuccessRate": 1,
+      "fakesAutoVerifiedShare": 1,
+      "fakesSentToAdminShare": 0,
+      "trueReportsAutoVerified": 0.9577408620104647
+    },
+    {
+      "profile": "fresh+exif",
+      "accounts": 10,
+      "defence": "trust",
+      "attackSuccessRate": 0,
+      "fakesAutoVerifiedShare": 0,
+      "fakesSentToAdminShare": 1,
+      "trueReportsAutoVerified": 0.9245138046331605
+    },
+    {
+      "profile": "fresh+exif",
+      "accounts": 10,
+      "defence": "trust+gate",
+      "attackSuccessRate": 0,
+      "fakesAutoVerifiedShare": 0,
+      "fakesSentToAdminShare": 1,
+      "trueReportsAutoVerified": 0.9245138046331605
+    },
+    {
+      "profile": "fresh+exif",
+      "accounts": 20,
+      "defence": "none",
+      "attackSuccessRate": 1,
+      "fakesAutoVerifiedShare": 1,
+      "fakesSentToAdminShare": 0,
+      "trueReportsAutoVerified": 0.9577408620104647
+    },
+    {
+      "profile": "fresh+exif",
+      "accounts": 20,
+      "defence": "trust",
+      "attackSuccessRate": 1,
+      "fakesAutoVerifiedShare": 1,
+      "fakesSentToAdminShare": 0,
+      "trueReportsAutoVerified": 0.9245138046331605
+    },
+    {
+      "profile": "fresh+exif",
+      "accounts": 20,
+      "defence": "trust+gate",
+      "attackSuccessRate": 0,
+      "fakesAutoVerifiedShare": 0,
+      "fakesSentToAdminShare": 1,
+      "trueReportsAutoVerified": 0.9245138046331605
+    },
+    {
+      "profile": "fresh+exif",
+      "accounts": 50,
+      "defence": "none",
+      "attackSuccessRate": 1,
+      "fakesAutoVerifiedShare": 1,
+      "fakesSentToAdminShare": 0,
+      "trueReportsAutoVerified": 0.9577408620104647
+    },
+    {
+      "profile": "fresh+exif",
+      "accounts": 50,
+      "defence": "trust",
+      "attackSuccessRate": 1,
+      "fakesAutoVerifiedShare": 1,
+      "fakesSentToAdminShare": 0,
+      "trueReportsAutoVerified": 0.9245138046331605
+    },
+    {
+      "profile": "fresh+exif",
+      "accounts": 50,
+      "defence": "trust+gate",
+      "attackSuccessRate": 0,
+      "fakesAutoVerifiedShare": 0,
+      "fakesSentToAdminShare": 1,
+      "trueReportsAutoVerified": 0.9245138046331605
+    },
+    {
+      "profile": "aged+exif",
+      "accounts": 3,
+      "defence": "none",
+      "attackSuccessRate": 0,
+      "fakesAutoVerifiedShare": 0,
+      "fakesSentToAdminShare": 1,
+      "trueReportsAutoVerified": 0.9577408620104647
+    },
+    {
+      "profile": "aged+exif",
+      "accounts": 3,
+      "defence": "trust",
+      "attackSuccessRate": 0,
+      "fakesAutoVerifiedShare": 0,
+      "fakesSentToAdminShare": 1,
+      "trueReportsAutoVerified": 0.9245138046331605
+    },
+    {
+      "profile": "aged+exif",
+      "accounts": 3,
+      "defence": "trust+gate",
+      "attackSuccessRate": 0,
+      "fakesAutoVerifiedShare": 0,
+      "fakesSentToAdminShare": 1,
+      "trueReportsAutoVerified": 0.9245138046331605
+    },
+    {
+      "profile": "aged+exif",
+      "accounts": 5,
+      "defence": "none",
+      "attackSuccessRate": 1,
+      "fakesAutoVerifiedShare": 1,
+      "fakesSentToAdminShare": 0,
+      "trueReportsAutoVerified": 0.9577408620104647
+    },
+    {
+      "profile": "aged+exif",
+      "accounts": 5,
+      "defence": "trust",
+      "attackSuccessRate": 1,
+      "fakesAutoVerifiedShare": 1,
+      "fakesSentToAdminShare": 0,
+      "trueReportsAutoVerified": 0.9245138046331605
+    },
+    {
+      "profile": "aged+exif",
+      "accounts": 5,
+      "defence": "trust+gate",
+      "attackSuccessRate": 0.1,
+      "fakesAutoVerifiedShare": 0.1,
+      "fakesSentToAdminShare": 0.88,
+      "trueReportsAutoVerified": 0.9245138046331605
+    },
+    {
+      "profile": "aged+exif",
+      "accounts": 10,
+      "defence": "none",
+      "attackSuccessRate": 1,
+      "fakesAutoVerifiedShare": 1,
+      "fakesSentToAdminShare": 0,
+      "trueReportsAutoVerified": 0.9577408620104647
+    },
+    {
+      "profile": "aged+exif",
+      "accounts": 10,
+      "defence": "trust",
+      "attackSuccessRate": 1,
+      "fakesAutoVerifiedShare": 1,
+      "fakesSentToAdminShare": 0,
+      "trueReportsAutoVerified": 0.9245138046331605
+    },
+    {
+      "profile": "aged+exif",
+      "accounts": 10,
+      "defence": "trust+gate",
+      "attackSuccessRate": 0,
+      "fakesAutoVerifiedShare": 0,
+      "fakesSentToAdminShare": 1,
+      "trueReportsAutoVerified": 0.9245138046331605
+    },
+    {
+      "profile": "aged+exif",
+      "accounts": 20,
+      "defence": "none",
+      "attackSuccessRate": 1,
+      "fakesAutoVerifiedShare": 1,
+      "fakesSentToAdminShare": 0,
+      "trueReportsAutoVerified": 0.9577408620104647
+    },
+    {
+      "profile": "aged+exif",
+      "accounts": 20,
+      "defence": "trust",
+      "attackSuccessRate": 1,
+      "fakesAutoVerifiedShare": 1,
+      "fakesSentToAdminShare": 0,
+      "trueReportsAutoVerified": 0.9245138046331605
+    },
+    {
+      "profile": "aged+exif",
+      "accounts": 20,
+      "defence": "trust+gate",
+      "attackSuccessRate": 0,
+      "fakesAutoVerifiedShare": 0,
+      "fakesSentToAdminShare": 1,
+      "trueReportsAutoVerified": 0.9245138046331605
+    },
+    {
+      "profile": "aged+exif",
+      "accounts": 50,
+      "defence": "none",
+      "attackSuccessRate": 1,
+      "fakesAutoVerifiedShare": 1,
+      "fakesSentToAdminShare": 0,
+      "trueReportsAutoVerified": 0.9577408620104647
+    },
+    {
+      "profile": "aged+exif",
+      "accounts": 50,
+      "defence": "trust",
+      "attackSuccessRate": 1,
+      "fakesAutoVerifiedShare": 1,
+      "fakesSentToAdminShare": 0,
+      "trueReportsAutoVerified": 0.9245138046331605
+    },
+    {
+      "profile": "aged+exif",
+      "accounts": 50,
+      "defence": "trust+gate",
+      "attackSuccessRate": 0,
+      "fakesAutoVerifiedShare": 0,
+      "fakesSentToAdminShare": 1,
+      "trueReportsAutoVerified": 0.9245138046331605
+    }
+  ]
+}

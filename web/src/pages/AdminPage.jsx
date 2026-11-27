@@ -3,7 +3,7 @@ import { addDoc, collection, doc, getDoc, serverTimestamp, updateDoc } from 'fir
 import { db, dispatchByTrigger } from '../firebase.js';
 import { useAuth } from '../auth.jsx';
 import { useI18n } from '../i18n.jsx';
-import { useActiveAlerts, useDistricts, useReviewData, timeAgo } from '../data.js';
+import { useActiveAlerts, useDistricts, usePendingApprovals, useReviewData, timeAgo } from '../data.js';
 import { rankPending, historyFrom } from '@shared/corroboration.js';
 import { cellsCoveringCircle, ALERT_PRECISION } from '@shared/geohash.js';
 import { callDispatcher } from '../push.js';
@@ -62,8 +62,11 @@ function AlertForm({ districts, draft, onDone }) {
         ...(targetCells.length
           ? { cells: targetCells, center: form.center, radiusKm: Number(form.radiusKm) || 1, strategy: form.strategy }
           : { strategy: 'district' }),
+        approved: form.severity !== 'evacuate',
       });
-      if (dispatchByTrigger) {
+      if (form.severity === 'evacuate') {
+        setState({ status: 'warn', message: t('admin_needsApproval') });
+      } else if (dispatchByTrigger) {
         setState({ status: 'ok', message: t('admin_sentDry', { ms: '—' }) });
       } else try {
         const res = await callDispatcher('/notify', { alertId: ref.id, strategy: targetCells.length ? form.strategy : 'district' });
@@ -146,6 +149,7 @@ export default function AdminPage() {
   const districts = useDistricts();
   const { pending, recent } = useReviewData(isAdmin);
   const { rows: alerts } = useActiveAlerts();
+  const { rows: awaiting } = usePendingApprovals(isAdmin);
   const [draft, setDraft] = useState({ district: '', severity: 'warning', title: '', message: '', reportIds: [], target: 'district', radiusKm: 1, strategy: 'cell', center: null });
   const [draftKey, setDraftKey] = useState(0);
   const [busy, setBusy] = useState(null);
@@ -190,6 +194,15 @@ export default function AdminPage() {
       center: { lat: r.lat, lng: r.lng },
     });
     setDraftKey((k) => k + 1);
+  };
+
+  const approve = async (a) => {
+    try {
+      await updateDoc(doc(db, 'alerts', a.id), { approved: true, approvedBy: user.uid, approvedAt: serverTimestamp() });
+      if (!dispatchByTrigger) await callDispatcher('/notify', { alertId: a.id });
+    } catch (e) {
+      alert(e.message);
+    }
   };
 
   const endAlert = (a) =>
@@ -266,6 +279,29 @@ export default function AdminPage() {
       <section>
         <h2>{t('admin_publish')}</h2>
         <AlertForm key={draftKey} districts={districts} draft={draft} />
+
+        {awaiting.length > 0 && (
+          <>
+            <h2>{t('admin_awaiting')}</h2>
+            <ul className="card-list">
+              {awaiting.map((a) => (
+                <li key={a.id} className="card sev-border-evacuate">
+                  <strong>{a.title}</strong>
+                  <div className="muted small">
+                    {name(a.district)} · {timeAgo(a.createdAt, lang)}
+                  </div>
+                  {a.createdBy === user.uid ? (
+                    <span className="muted small">{t('admin_otherAdmin')}</span>
+                  ) : (
+                    <button className="btn btn-small btn-danger" onClick={() => approve(a)}>
+                      {t('admin_approve')}
+                    </button>
+                  )}
+                </li>
+              ))}
+            </ul>
+          </>
+        )}
 
         <h2>{t('activeAlerts')}</h2>
         {alerts.length === 0 && <p className="muted">{t('noAlerts')}</p>}

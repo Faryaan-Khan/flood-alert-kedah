@@ -100,7 +100,9 @@ export async function assessReport(db, reportId, { now = Date.now(), settings = 
     await db.set(`reports/${reportId}`, gh, { mask: Object.keys(gh) });
     Object.assign(r, gh);
   }
-  const [recent, history, exif] = await Promise.all([neighbourhood(db, r), historyOf(db, r.uid), exifOf(db, r)]);
+  const [recent, history, exif, profile] = await Promise.all([neighbourhood(db, r), historyOf(db, r.uid), exifOf(db, r), db.get(`users/${r.uid}`)]);
+  const accountCreated = profile?.createdAt instanceof Date ? profile.createdAt.getTime() : t;
+  const accountAgeH = Math.max(0, (t - accountCreated) / 3600000);
   // River levels rise after the rain: use the strongest evidence seen so far within the window.
   const hyd = await hydroFor(db, r, Math.min(now, t + WINDOW_MS));
   const prevH = r.confidence?.components?.h ?? 0;
@@ -108,13 +110,14 @@ export async function assessReport(db, reportId, { now = Date.now(), settings = 
     recent,
     history,
     exif,
+    accountAgeH,
     hydro: { ...hyd, h: Math.max(hyd.h, prevH) },
     weights: settings.weights ?? WEIGHTS,
     tauHigh: settings.tauHigh ?? TAU_HIGH,
     tauLow: settings.tauLow ?? TAU_LOW,
   });
-  const update = { confidence: { ...result, assessedAt: new Date(now) } };
-  const mask = ['confidence'];
+  const update = { confidence: { ...result, assessedAt: new Date(now) }, reporterTrust: result.reporterTrust, reporterVerified: result.reporterVerified };
+  const mask = ['confidence', 'reporterTrust', 'reporterVerified'];
   if (result.decision === 'auto_verified') {
     Object.assign(update, { status: 'verified', reviewedBy: 'auto', reviewedAt: new Date(now) });
     mask.push('status', 'reviewedBy', 'reviewedAt');

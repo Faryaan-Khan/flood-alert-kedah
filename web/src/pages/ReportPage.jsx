@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { collection, doc, serverTimestamp, setDoc } from 'firebase/firestore';
+import { collection, doc, serverTimestamp, setDoc, writeBatch } from 'firebase/firestore';
 import { db, dispatchByTrigger } from '../firebase.js';
 import { useAuth } from '../auth.jsx';
 import { useI18n } from '../i18n.jsx';
@@ -89,7 +89,11 @@ export default function ReportPage() {
         ...(note.trim() ? { note: note.trim().slice(0, 500) } : {}),
       };
       // Writes go to the local cache first and sync in order when online.
-      const writes = [setDoc(ref, report)];
+      // The report and the rate-limit stamp go in one atomic batch (see firestore.rules).
+      const batch = writeBatch(db);
+      batch.set(ref, report);
+      batch.update(doc(db, 'users', user.uid), { lastReportAt: serverTimestamp() });
+      const writes = [batch.commit()];
       if (photo) writes.push(setDoc(doc(db, 'reportPhotos', ref.id), { uid: user.uid, data: photo.preview, ...(photo.exif ? { exif: photo.exif } : {}) }));
       const all = Promise.all(writes);
       all.catch((err) => console.warn('report sync failed', err));

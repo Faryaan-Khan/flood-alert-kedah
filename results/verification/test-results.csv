@@ -1,15 +1,15 @@
 mix,config,reports_mean,false_share,auto_precision,auto_precision_min,auto_recall,workload_saved,workload_saved_sd,missed_true_rate,false_published,median_min_to_publish_true
-normal,Admin reviews all,835,0.118,1.000,1.000,0.000,0.000,0.000,0.0000,0.00,20.5
-normal,Corroboration only,835,0.118,0.990,0.987,0.958,0.953,0.010,0.0000,6.70,0.6
-normal,Full score (chosen),835,0.118,1.000,0.999,0.873,0.870,0.045,0.0000,0.10,0.7
-normal,without H (river/rain),835,0.118,1.000,1.000,0.943,0.932,0.011,0.0000,0.00,0.6
-normal,without C (corroboration),835,0.118,0.969,0.942,0.097,0.198,0.020,0.0499,2.20,34.4
-normal,without E (photo EXIF),835,0.118,1.000,0.999,0.951,0.940,0.012,0.0000,0.10,0.6
-normal,without R (reputation),835,0.118,1.000,0.999,0.952,0.942,0.011,0.0000,0.10,0.6
-hard,Admin reviews all,1181,0.382,1.000,1.000,0.000,0.000,0.000,0.0000,0.00,20.5
-hard,Corroboration only,1181,0.382,0.954,0.928,0.959,0.906,0.012,0.0000,31.90,0.6
-hard,Full score (chosen),1181,0.382,0.999,0.992,0.870,0.826,0.030,0.0000,0.80,0.7
-hard,without H (river/rain),1181,0.382,0.998,0.991,0.940,0.870,0.015,0.0000,1.50,0.6
-hard,without C (corroboration),1181,0.382,0.877,0.773,0.095,0.307,0.030,0.0531,8.90,34.4
-hard,without E (photo EXIF),1181,0.382,0.992,0.975,0.950,0.879,0.017,0.0000,5.20,0.6
-hard,without R (reputation),1181,0.382,0.996,0.974,0.952,0.887,0.013,0.0000,2.60,0.6
+normal,Admin reviews all,856,0.116,1.000,1.000,0.000,0.000,0.000,0.0000,0.00,20.5
+normal,Corroboration only,856,0.116,0.989,0.982,0.958,0.953,0.006,0.0002,7.80,0.6
+normal,Full score (chosen),856,0.116,1.000,0.999,0.925,0.920,0.005,0.0003,0.10,0.6
+normal,without H (river/rain),856,0.116,0.999,0.997,0.931,0.928,0.009,0.0004,0.40,0.6
+normal,without C (corroboration),856,0.116,0.971,0.927,0.252,0.343,0.062,0.0569,5.20,32.9
+normal,without E (photo EXIF),856,0.116,0.999,0.997,0.933,0.928,0.005,0.0002,0.40,0.6
+normal,without R (reputation),856,0.116,1.000,0.999,0.928,0.927,0.008,0.0006,0.20,0.6
+hard,Admin reviews all,1203,0.376,1.000,1.000,0.000,0.000,0.000,0.0000,0.00,20.5
+hard,Corroboration only,1203,0.376,0.954,0.931,0.959,0.909,0.009,0.0002,33.20,0.6
+hard,Full score (chosen),1203,0.376,0.998,0.989,0.924,0.887,0.008,0.0003,1.50,0.6
+hard,without H (river/rain),1203,0.376,0.996,0.992,0.931,0.896,0.014,0.0004,2.50,0.6
+hard,without C (corroboration),1203,0.376,0.893,0.752,0.249,0.425,0.047,0.0574,20.80,32.8
+hard,without E (photo EXIF),1203,0.376,0.998,0.993,0.933,0.892,0.011,0.0002,1.80,0.6
+hard,without R (reputation),1203,0.376,0.998,0.993,0.928,0.902,0.010,0.0006,1.70,0.6

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { encode, bounds, center, withNeighbours, cellsCoveringCircle, polygon, inCells } from '../../shared/geohash.js';
 import { buildApp1, parseExif, extractApp1 } from '../../shared/exif.js';
 import { hydroEvidence, levelBand, readingAt, NO_DATA_H } from '../../shared/hydro.js';
-import { assess, photoEvidence, corroborationEvidence, reputation, decide, WEIGHTS, TAU_HIGH, TAU_LOW } from '../../shared/verification.js';
+import { assess, photoEvidence, corroborationEvidence, reputation, decide, accountTrust, WEIGHTS, TAU_HIGH, TAU_LOW } from '../../shared/verification.js';
 import { plan, targeting, cellConditions, cost } from '../../shared/fanout.js';
 import { PRICING } from '../../shared/pricing.js';
 import { chooseSafeRoute, floodedCellsOnRoute } from '../../shared/routing.js';
@@ -108,7 +108,8 @@ describe('verification score', () => {
   });
   it('rising river + several agreeing neighbours + a matching photo auto-verifies', () => {
     const me = r('a', 'u1', { hasPhoto: true });
-    const recent = [me, r('b', 'u2'), r('c', 'u3'), r('d', 'u4'), r('e', 'u5')];
+    const est = { reporterTrust: 1 }; // established accounts
+    const recent = [me, r('b', 'u2', est), r('c', 'u3', est), r('d', 'u4', est), r('e', 'u5', est)];
     const exif = parseExif(buildApp1({ lat: AS.lat + 0.0005, lng: AS.lng, takenAt: T - 5 * 60000 }));
     const a = assess(me, { recent, hydro: { h: 0.8 }, exif });
     expect(a.score).toBeGreaterThanOrEqual(TAU_HIGH);
@@ -136,6 +137,20 @@ describe('verification score', () => {
     expect(c1.corroborators).toBe(1);
     const disagree = corroborationEvidence({ ...me, waterLevel: 'ankle' }, [me, r('b', 'u2', { waterLevel: 'waist' })]);
     expect(disagree.c).toBeLessThan(c1.c);
+  });
+  it('fresh accounts count much less as corroboration (Sybil resistance)', () => {
+    const me = r('a', 'u1');
+    const sybils = Array.from({ length: 10 }, (_, i) => r(`s${i}`, `sy${i}`, { reporterTrust: accountTrust(1, 0.5) }));
+    const locals = Array.from({ length: 3 }, (_, i) => r(`l${i}`, `lo${i}`, { reporterTrust: accountTrust(24 * 30, 0.8) }));
+    const withSybils = corroborationEvidence(me, [me, ...sybils]);
+    expect(withSybils.effectiveCorroborators).toBeCloseTo(2, 1);
+    expect(corroborationEvidence(me, [me, ...locals]).c).toBeGreaterThan(withSybils.c);
+    expect(corroborationEvidence(me, [me, ...sybils], { weighted: false }).c).toBeGreaterThan(withSybils.c);
+  });
+  it('account trust grows with age and track record', () => {
+    expect(accountTrust(0, 0.5)).toBeCloseTo(0.2);
+    expect(accountTrust(72, 0.5)).toBe(1);
+    expect(accountTrust(720, 0.2)).toBeCloseTo(0.4);
   });
   it('reputation is Laplace-smoothed', () => {
     expect(reputation('x')).toBe(0.5);

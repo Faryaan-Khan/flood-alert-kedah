@@ -21,6 +21,14 @@ import { dispatchAlert, makeSender } from '../../server/dispatch.js';
 import { assessReport, sweepPending } from '../../server/assess.js';
 import { STRATEGIES, cellTopic } from '../../shared/fanout.js';
 import { encode, ALERT_PRECISION } from '../../shared/geohash.js';
+import { verifyAppCheck, rateLimiter, clientIp, signBody, SECURITY_HEADERS } from '../../server/security.js';
+
+// Limits per instance. Per IP they are loose, because many phones share one
+// address behind mobile carrier NAT; per signed-in account they are tight.
+const writeLimit = rateLimiter({ capacity: 120, refillPerSec: 2 }); // POST per IP
+const readLimit = rateLimiter({ capacity: 600, refillPerSec: 10 }); // GET per IP (feeds are cached anyway)
+const userLimit = rateLimiter({ capacity: 10, refillPerSec: 1 / 6 }); // POST per account: 10/min
+const MAX_BODY_BYTES = 32 * 1024;
 import { alertToCap, capFeed } from '../../shared/cap.js';
 
 export const topicFor = (district) => `district_${String(district).replace(/[^a-zA-Z0-9-_.~%]/g, '_')}`;
@@ -52,6 +60,14 @@ function config(env) {
     // fcm: real sends. mock: an HTTP mock of FCM (load tests). dry: no call (local emulators).
     fcmMode,
     defaultFanout: STRATEGIES.includes(env.DEFAULT_FANOUT) ? env.DEFAULT_FANOUT : 'cell',
+    // Hardening switches (see docs/security.md)
+    appCheckRequired: env.APPCHECK_REQUIRED === 'true',
+    // Only for load tests that simulate thousands of users from one machine.
+    rateLimits: env.RATE_LIMITS !== 'off',
+    projectNumber: env.FIREBASE_PROJECT_NUMBER,
+    adminMfaRequired: env.ADMIN_MFA_REQUIRED === 'true',
+    signingKey: env.CAP_SIGNING_KEY,
+    publicKey: env.CAP_PUBLIC_KEY,
     appUrl: env.APP_URL || '',
     capStatus: env.CAP_STATUS || 'Test',
     allowedOrigins: (env.ALLOWED_ORIGINS || '*').split(',').map((s) => s.trim()),
@@ -66,7 +82,8 @@ function cors(request, cfg) {
   return {
     'access-control-allow-origin': allow,
     'access-control-allow-methods': 'GET, POST, OPTIONS',
-    'access-control-allow-headers': 'authorization, content-type',
+    'access-control-allow-headers': 'authorization, content-type, x-firebase-appcheck',
+    'access-control-expose-headers': 'x-feed-signature',
     'access-control-max-age': '86400',
     vary: 'origin',
   };
@@ -79,11 +96,17 @@ async function authenticate(request, cfg) {
   const header = request.headers.get('authorization') ?? '';
   const token = header.startsWith('Bearer ') ? header.slice(7) : null;
   if (!token) throw new HttpError(401, 'Missing bearer token');
+  let user;
   try {
-    return await verifyIdToken(token, cfg.projectId, { emulator: cfg.authEmulator });
+    user = await verifyIdToken(token, cfg.projectId, { emulator: cfg.authEmulator });
   } catch (e) {
     throw new HttpError(401, e.message);
   }
+  if (cfg.rateLimits) {
+    const limit = userLimit(user.uid);
+    if (!limit.ok) throw Object.assign(new HttpError(429, 'Too many requests from this account'), { retryAfterS: limit.retryAfterS });
+  }
+  return user;
 }
 
 async function readBody(request) {
@@ -97,8 +120,7 @@ async function readBody(request) {
 async function notify(request, cfg) {
   const t0 = Date.now();
   const user = await authenticate(request, cfg);
-  const profile = await cfg.db.get(`users/${user.uid}`);
-  if (profile?.role !== 'admin') throw new HttpError(403, 'Admins only');
+  await requireAdmin(user, cfg);
 
   const { alertId, force, strategy: requested } = await readBody(request);
   if (typeof alertId !== 'string' || !/^[A-Za-z0-9_-]{1,128}$/.test(alertId)) throw new HttpError(400, 'Invalid alertId');
@@ -106,6 +128,8 @@ async function notify(request, cfg) {
   if (!alert) throw new HttpError(404, 'Alert not found');
   if (!alert.active) throw new HttpError(409, 'Alert is no longer active');
   if (alert.notifiedAt && !force) throw new HttpError(409, 'Alert was already sent');
+  // Two-person rule: an evacuation order is sent only after a second admin approves it.
+  if (alert.approved === false) throw new HttpError(409, 'Awaiting approval by a second admin');
   const strategy = STRATEGIES.includes(requested) ? requested : STRATEGIES.includes(alert.strategy) ? alert.strategy : cfg.defaultFanout;
   const district = (await districtsById(cfg))[alert.district];
   const tChecked = Date.now();
@@ -187,10 +211,17 @@ async function assessRoute(request, cfg) {
   return json({ ok: true, reportId, result });
 }
 
-async function sweepRoute(request, cfg) {
-  const user = await authenticate(request, cfg);
+async function requireAdmin(user, cfg) {
   const profile = await cfg.db.get(`users/${user.uid}`);
   if (profile?.role !== 'admin') throw new HttpError(403, 'Admins only');
+  // With Identity Platform MFA enabled, admin actions need a second factor in this sign-in.
+  if (cfg.adminMfaRequired && !user.firebase?.sign_in_second_factor) throw new HttpError(403, 'Admin actions need two-factor sign-in');
+  return profile;
+}
+
+async function sweepRoute(request, cfg) {
+  const user = await authenticate(request, cfg);
+  await requireAdmin(user, cfg);
   return json({ ok: true, ...(await sweepPending(cfg.db)) });
 }
 
@@ -216,7 +247,7 @@ async function activeAlerts(cfg, district) {
   const rows = await cached(`alerts:${cfg.projectId}`, FEED_TTL_MS, () => queryActiveAlerts(cfg));
   const now = Date.now();
   return rows.filter(
-    (a) => (!district || a.district === district) && (!a.expiresAt || new Date(a.expiresAt).getTime() > now),
+    (a) => a.approved !== false && (!district || a.district === district) && (!a.expiresAt || new Date(a.expiresAt).getTime() > now),
   );
 }
 
@@ -271,7 +302,7 @@ async function capFeedXml(url, cfg) {
 async function capOne(id, cfg) {
   if (!/^[A-Za-z0-9_-]{1,128}$/.test(id)) throw new HttpError(400, 'Invalid alert id');
   const alert = await cfg.db.get(`alerts/${id}`);
-  if (!alert) throw new HttpError(404, 'Alert not found');
+  if (!alert || alert.approved === false) throw new HttpError(404, 'Alert not found');
   const districts = await districtsById(cfg);
   const xml = alertToCap(alert, districts[alert.district], {
     status: cfg.capStatus,
@@ -285,6 +316,10 @@ async function capOne(id, cfg) {
 async function route(request, cfg) {
   const url = new URL(request.url);
   const { pathname } = url;
+  if (request.method === 'GET' && pathname === '/.well-known/feed-signing-key.json') {
+    if (!cfg.publicKey) throw new HttpError(404, 'Feeds are not signed on this deployment');
+    return json(JSON.parse(cfg.publicKey), 200, { 'cache-control': 'public, max-age=3600' });
+  }
   if (request.method === 'GET' && pathname === '/health') return json({ ok: true, fcmMode: cfg.fcmMode, defaultFanout: cfg.defaultFanout });
   if (request.method === 'POST' && pathname === '/notify') return notify(request, cfg);
   if (request.method === 'POST' && pathname === '/subscribe') return subscribe(request, cfg);
@@ -315,14 +350,38 @@ export default {
     if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: corsHeaders });
     let res;
     try {
+      const limit = cfg.rateLimits ? (request.method === 'POST' ? writeLimit : readLimit)(clientIp(request)) : { ok: true };
+      if (!limit.ok) {
+        throw Object.assign(new HttpError(429, 'Too many requests'), { retryAfterS: limit.retryAfterS });
+      }
+      if (request.method === 'POST') {
+        if (Number(request.headers.get('content-length') ?? 0) > MAX_BODY_BYTES) throw new HttpError(413, 'Request too large');
+        if (cfg.appCheckRequired) {
+          try {
+            await verifyAppCheck(request.headers.get('x-firebase-appcheck'), cfg.projectNumber);
+          } catch (e) {
+            throw new HttpError(401, `App Check failed: ${e.message}`);
+          }
+        }
+      }
       res = await route(request, cfg);
+      // Sign public feed bodies so consumers can detect forged or altered alerts.
+      const signable = request.method === 'GET' && cfg.signingKey && /(\.xml|\.json)$/.test(new URL(request.url).pathname) && res.status === 200;
+      if (signable) {
+        const body = await res.text();
+        const sig = await signBody(body, cfg.signingKey);
+        const kid = JSON.parse(cfg.signingKey).kid ?? 'feed';
+        res = new Response(body, { status: res.status, headers: res.headers });
+        res.headers.set('x-feed-signature', `ed25519;kid=${kid};sig=${sig}`);
+      }
     } catch (e) {
       const status = e instanceof HttpError ? e.status : 500;
       if (status === 500) console.error(e);
-      res = json({ ok: false, error: status === 500 ? 'Internal error' : e.message }, status);
+      res = json({ ok: false, error: status === 500 ? 'Internal error' : e.message }, status, e.retryAfterS ? { 'retry-after': String(e.retryAfterS) } : {});
     }
     const out = new Response(res.body, res);
     for (const [k, v] of Object.entries(corsHeaders)) out.headers.set(k, v);
+    for (const [k, v] of Object.entries(SECURITY_HEADERS)) out.headers.set(k, v);
     return out;
   },
 };

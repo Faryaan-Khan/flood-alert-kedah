@@ -82,7 +82,8 @@ await Promise.all(
       const w = new Worker(new URL('./cal-worker.mjs', import.meta.url), { workerData: { configs: slice, seeds: CAL, hard: HARD } });
       w.on('message', (row) => {
         calRows.push({ ...row, feasible: row.precisionMin >= MIN_PRECISION && row.missedMax <= MAX_MISSED });
-        process.stdout.write(`  ${calRows.length}/${settings.length} settings evaluated   `);
+        process.stdout.write(`
+  ${calRows.length}/${settings.length} settings evaluated   `);
       });
       w.on('error', reject);
       w.on('exit', resolve);
@@ -104,7 +105,8 @@ console.log('Chosen:', JSON.stringify(chosen));
 // ---- 2. Test --------------------------------------------------------------
 const configs = {
   'Admin reviews all': { mode: 'admin-only' },
-  'Corroboration only': { weights: { h: 0, c: 1, e: 0, r: 0 }, tauHigh: chosen.tauHigh, tauLow: chosen.tauLow },
+  // The earlier design: every account counts equally, no independent-evidence gate.
+  'Corroboration only': { weights: { h: 0, c: 1, e: 0, r: 0 }, tauHigh: chosen.tauHigh, tauLow: chosen.tauLow, sybilWeighting: false, independentGate: false },
   'Full score (chosen)': chosen,
 };
 const rescale = (drop) => {

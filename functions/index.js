@@ -8,7 +8,7 @@
 //   api              HTTPS                 -> /alerts.json, /cap.xml, /cap/:id.xml, /subscribe, /assess, /notify
 // Credentials come from the function's own service account (metadata server).
 // Run `npm run prepare-shared` (copies the shared core into lib/) before deploying.
-import { onDocumentCreated } from 'firebase-functions/v2/firestore';
+import { onDocumentCreated, onDocumentUpdated } from 'firebase-functions/v2/firestore';
 import { onSchedule } from 'firebase-functions/v2/scheduler';
 import { onRequest } from 'firebase-functions/v2/https';
 import { setGlobalOptions } from 'firebase-functions/v2';
@@ -32,10 +32,16 @@ export const assessOnReport = onDocumentCreated('reports/{id}', async (event) =>
   await assessReport(db, event.params.id);
 });
 
-export const dispatchOnAlert = onDocumentCreated('alerts/{id}', async (event) => {
-  const alertId = event.params.id;
+export const dispatchOnAlert = onDocumentCreated('alerts/{id}', (event) => deliver(event.params.id));
+
+// Two-person rule: an evacuation order is sent when a second admin approves it.
+export const dispatchOnApproval = onDocumentUpdated('alerts/{id}', async (event) => {
+  if (event.data.before.data()?.approved === false && event.data.after.data()?.approved === true) await deliver(event.params.id);
+});
+
+async function deliver(alertId) {
   const alert = await db.get(`alerts/${alertId}`);
-  if (!alert?.active || alert.notifiedAt) return;
+  if (!alert?.active || alert.notifiedAt || alert.approved === false) return;
   const t0 = Date.now();
   const district = await db.get(`districts/${alert.district}`);
   const strategy = STRATEGIES.includes(alert.strategy) ? alert.strategy : DEFAULT_FANOUT;
@@ -50,7 +56,7 @@ export const dispatchOnAlert = onDocumentCreated('alerts/{id}', async (event) =>
     },
     { mask: ['notifiedAt', 'dispatchMs', 'dryRun', 'delivery'] },
   );
-});
+}
 
 export const sweep = onSchedule('every 10 minutes', async () => {
   console.log('sweep', JSON.stringify(await sweepPending(db)));

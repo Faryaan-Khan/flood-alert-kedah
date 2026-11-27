@@ -78,7 +78,7 @@ await signInWithEmailAndPassword(resident.auth, ...creds.resident);
 // Resident side: record when each alert first arrives from the server.
 const arrivals = new Map();
 const waiters = new Map();
-const unsub = onSnapshot(query(collection(resident.db, 'alerts'), where('active', '==', true)), (snap) => {
+const unsub = onSnapshot(query(collection(resident.db, 'alerts'), where('active', '==', true), where('approved', '==', true)), (snap) => {
   const t = now();
   for (const ch of snap.docChanges()) {
     if (ch.type !== 'added' || arrivals.has(ch.doc.id)) continue;
@@ -105,6 +105,7 @@ for (let i = -warmup; i < trials; i++) {
     title: i < 0 ? 'Latency warm-up' : `Latency test ${i + 1}`,
     message: 'Automated latency measurement. Not a real alert.',
     active: true,
+    approved: true,
     createdBy: admin.auth.currentUser.uid,
     createdAt: serverTimestamp(),
     clientCreatedAt: Date.now(),

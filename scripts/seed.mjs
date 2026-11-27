@@ -23,13 +23,16 @@ console.log(`  ${reliefCentres.length} SAMPLE relief centres`);
 if (!live) {
   const admin = await ensureUser(DEMO_ADMIN, DEMO_PASSWORD);
   await store.set(`users/${admin.uid}`, { displayName: 'Demo Admin', role: 'admin', district: 'kota-setar', lang: 'en', createdAt: new Date() });
+  // A second admin, to approve evacuation orders (two-person rule).
+  const admin2 = await ensureUser('admin2@demo.test', DEMO_PASSWORD);
+  await store.set(`users/${admin2.uid}`, { displayName: 'Demo Admin 2', role: 'admin', district: 'kota-setar', lang: 'en', createdAt: new Date() });
   const residents = [];
   for (const [i, email] of demoResidents.entries()) {
     const u = await ensureUser(email, DEMO_PASSWORD);
     residents.push(u);
     await store.set(`users/${u.uid}`, { displayName: `Demo Resident ${i + 1}`, role: 'resident', district: 'kota-setar', lang: 'en', createdAt: new Date() });
   }
-  console.log(`  demo accounts: ${DEMO_ADMIN} + ${demoResidents.length} residents (password in scripts/seed.mjs)`);
+  console.log(`  demo accounts: ${DEMO_ADMIN}, admin2@demo.test + ${demoResidents.length} residents (password in scripts/seed.mjs)`);
 
   if (process.argv.includes('--demo')) {
     // A cluster of agreeing reports near Alor Setar, plus a few isolated ones,

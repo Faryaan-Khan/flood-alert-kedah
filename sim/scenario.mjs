@@ -168,9 +168,12 @@ export function generate(seed, opts = {}) {
       if (kind === 'malicious') rejected = R.int(1, 3);
     }
     const home = randomWithin(R, R.pick(districts), 12);
-    return { uid: `u${i}`, kind, home, history: { verified, rejected } };
+    // New accounts are created around the event period; established ones months earlier.
+    const createdAt = isNew ? T0 + R.uniform(-24, o.hours - 2) * H : T0 - R.uniform(30, 600) * 24 * H;
+    return { uid: `u${i}`, kind, home, createdAt, history: { verified, rejected } };
   });
   const history = Object.fromEntries(users.map((u) => [u.uid, { ...u.history }]));
+  const accountCreated = Object.fromEntries(users.map((u) => [u.uid, u.createdAt]));
   const byKind = (k) => users.filter((u) => u.kind === k);
   const levels = ['ankle', 'knee', 'waist'];
 
@@ -260,6 +263,7 @@ export function generate(seed, opts = {}) {
     const crew = Array.from({ length: R.int(4, 6) }, (_, k) => ({ uid: `sybil${c}_${k}` }));
     for (const s of crew) {
       history[s.uid] = { verified: 0, rejected: 0 };
+      accountCreated[s.uid] = t - R.uniform(0.5, 6) * H; // accounts made just before the attack
       const spot = offset(base, R.normal(0, 0.15), R.normal(0, 0.15));
       push({
         uid: s.uid,
@@ -278,5 +282,7 @@ export function generate(seed, opts = {}) {
 
   reports.sort((a, b) => a.createdAt - b.createdAt);
   for (const r of reports) if (r.hasPhoto && r.exif === null) r.exif = { hasGps: false, hasTime: false };
-  return { T0, stations, readings, offline, events, rainEpisodes, users, history, reports };
+  // Honest reporters whose account is newer than their report could not exist: age them.
+  for (const r of reports) if (accountCreated[r.uid] > r.createdAt) accountCreated[r.uid] = r.createdAt - R.uniform(0.1, 2) * H;
+  return { T0, stations, readings, offline, events, rainEpisodes, users, history, accountCreated, reports };
 }

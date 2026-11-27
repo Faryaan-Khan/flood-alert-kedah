@@ -21,6 +21,15 @@ const config = useEmulators
     };
 
 export const app = initializeApp(config);
+
+// App Check: proves requests come from this app on a real browser (reCAPTCHA v3),
+// so scripts and bots cannot use the backend even with a valid account.
+// Enforce it for Firestore in the Firebase console and with APPCHECK_REQUIRED on the API.
+export const appCheck = env.VITE_APPCHECK_SITE_KEY
+  ? await import('firebase/app-check').then(({ initializeAppCheck, ReCaptchaV3Provider }) =>
+      initializeAppCheck(app, { provider: new ReCaptchaV3Provider(env.VITE_APPCHECK_SITE_KEY), isTokenAutoRefreshEnabled: true }),
+    )
+  : null;
 export const auth = getAuth(app);
 
 // Offline-first: reads are served from the local cache and writes (e.g. a flood

@@ -44,11 +44,17 @@ One alert as an OASIS **CAP 1.2** document. Ended alerts are returned with `msgT
 
 `certainty` is `Observed` (alerts follow verified reports). `status` is `Test` unless the `CAP_STATUS` variable says otherwise.
 
+### `GET /.well-known/feed-signing-key.json`
+
+The public Ed25519 key (JWK) that verifies feed signatures. When signing is configured, every `/alerts.json`, `/cap.xml` and `/cap/{id}.xml` response carries `x-feed-signature: ed25519;kid=<key id>;sig=<base64url signature over the exact body>`. Consumers should reject unsigned or badly signed copies.
+
 ### `GET /health`
 
 `{ "ok": true, "dryRun": false }`
 
 ## Authenticated (Firebase ID token)
+
+All POST endpoints: maximum body 32 KB; rate limits per IP (loose, because of carrier NAT) and per account (10 per minute), answered with `429` and `Retry-After`. With `APPCHECK_REQUIRED=true` they also need a valid `X-Firebase-AppCheck` header. With `ADMIN_MFA_REQUIRED=true`, admin endpoints need a second-factor sign-in. `/notify` refuses evacuation orders that a second admin has not approved (`409`).
 
 Send `Authorization: Bearer <Firebase ID token>`. The worker verifies the RS256 signature against Google's published keys and checks issuer, audience (the project ID) and expiry.
 
@@ -110,4 +116,8 @@ Re-scores pending reports inside their 3 h window and dismisses those still belo
 | `CAP_STATUS` | `wrangler.toml` | `Test` (default) or `Actual` |
 | `DEFAULT_FANOUT` | `wrangler.toml` / function env | `cell` (default), `district` or `device` |
 | `FCM_MOCK_URL` | load tests only | send FCM calls to a mock server |
+| `APPCHECK_REQUIRED`, `FIREBASE_PROJECT_NUMBER` | config | require Firebase App Check on POST endpoints |
+| `ADMIN_MFA_REQUIRED` | config | require two-factor sign-in for admin endpoints |
+| `CAP_SIGNING_KEY` (secret), `CAP_PUBLIC_KEY` | config | sign the public feeds (`node scripts/gen-signing-key.mjs`) |
+| `RATE_LIMITS` | load tests only | `off` disables in-code rate limits |
 | `FIRESTORE_EMULATOR_HOST`, `AUTH_EMULATOR`, `FCM_DRY_RUN` | local only | Emulator mode; FCM sends are simulated |

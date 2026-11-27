@@ -28,7 +28,9 @@ const DOCS = `${FIRESTORE}/v1/projects/${PROJECT}/databases/(default)/documents`
 const LEVELS = (__ENV.LEVELS || '10,25,50,100,200').split(',').map(Number);
 const STEP = __ENV.STEP || '45s';
 const STEP_S = parseInt(STEP, 10) * (STEP.endsWith('m') ? 60 : 1);
-const USERS = Number(__ENV.USERS || 40);
+// Each account may submit one report per 20 s (security rules), so the pool
+// must be large enough for the write rate: ~2,000 accounts for 400 VUs.
+const USERS = Number(__ENV.USERS || 2000);
 const WRITE_SHARE = Number(__ENV.WRITE_SHARE || 0.1);
 
 const DISTRICTS = [
@@ -93,7 +95,24 @@ export function setup() {
       JSON.stringify({ email: `k6-${runId}-${i}@loadtest.test`, password: 'k6-load-test-pw', returnSecureToken: true }),
       { headers: { 'content-type': 'application/json' }, tags: { name: 'setup' } },
     );
-    if (res.status === 200) users.push({ uid: res.json('localId'), token: res.json('idToken') });
+    if (res.status !== 200) continue;
+    const uid = res.json('localId');
+    const token = res.json('idToken');
+    // Profile document, as the app creates on first sign-in.
+    http.post(
+      `${DOCS}:commit`,
+      JSON.stringify({
+        writes: [
+          {
+            update: { name: `projects/${PROJECT}/databases/(default)/documents/users/${uid}`, fields: { displayName: { stringValue: 'k6' }, role: { stringValue: 'resident' } } },
+            currentDocument: { exists: false },
+            updateTransforms: [{ fieldPath: 'createdAt', setToServerValue: 'REQUEST_TIME' }],
+          },
+        ],
+      }),
+      { headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' }, tags: { name: 'setup' } },
+    );
+    users.push({ uid, token });
   }
   if (!users.length) throw new Error('Could not create load-test users. Are the emulators running?');
   return { users };
@@ -106,7 +125,15 @@ function readActiveAlerts(token) {
   const body = {
     structuredQuery: {
       from: [{ collectionId: 'alerts' }],
-      where: { fieldFilter: { field: { fieldPath: 'active' }, op: 'EQUAL', value: { booleanValue: true } } },
+      where: {
+        compositeFilter: {
+          op: 'AND',
+          filters: [
+            { fieldFilter: { field: { fieldPath: 'active' }, op: 'EQUAL', value: { booleanValue: true } } },
+            { fieldFilter: { field: { fieldPath: 'approved' }, op: 'EQUAL', value: { booleanValue: true } } },
+          ],
+        },
+      },
       orderBy: [{ field: { fieldPath: 'createdAt' }, direction: 'DESCENDING' }],
       limit: 50,
     },
@@ -161,6 +188,13 @@ function submitReport(user) {
         currentDocument: { exists: false },
         updateTransforms: [{ fieldPath: 'createdAt', setToServerValue: 'REQUEST_TIME' }],
       },
+      // Rate-limit stamp in the same atomic commit (security rules require it).
+      {
+        transform: {
+          document: `projects/${PROJECT}/databases/(default)/documents/users/${user.uid}`,
+          fieldTransforms: [{ fieldPath: 'lastReportAt', setToServerValue: 'REQUEST_TIME' }],
+        },
+      },
     ],
   };
   const res = http.post(`${DOCS}:commit`, JSON.stringify(body), { ...fsHeaders(user.token), tags: tags('submit_report') });
@@ -174,9 +208,14 @@ function readFeed() {
 
 export default function (data) {
   const user = data.users[exec.vu.idInTest % data.users.length];
+  // Writes are every (1/WRITE_SHARE)-th iteration across the whole test, and
+  // rotate through the account pool, so no account reports twice within the
+  // 20 s rate limit unless the test runs faster than USERS/WRITE_SHARE/20 iterations per second.
+  const i = exec.scenario.iterationInTest;
+  const every = Math.max(1, Math.round(1 / WRITE_SHARE));
   const roll = Math.random();
-  if (roll < WRITE_SHARE) submitReport(user);
-  else if (roll < 0.5) readActiveAlerts(user.token);
+  if (i % every === 0) submitReport(data.users[Math.floor(i / every) % data.users.length]);
+  else if (roll < 0.45) readActiveAlerts(user.token);
   else if (roll < 0.85) readVerifiedReports(user.token);
   else readFeed();
   sleep(0.5 + Math.random()); // think time: 0.5–1.5 s
@@ -192,7 +231,7 @@ export function handleSummary(data) {
     stepSeconds: STEP_S,
     users: USERS,
     writeShare: WRITE_SHARE,
-    mix: { submit_report: WRITE_SHARE, read_alerts: 0.5 - WRITE_SHARE, read_map: 0.35, feed_json: 0.15 },
+    mix: { submit_report: WRITE_SHARE, read_alerts: (1 - WRITE_SHARE) * 0.45, read_map: (1 - WRITE_SHARE) * 0.4, feed_json: (1 - WRITE_SHARE) * 0.15 },
     thinkTimeSeconds: [0.5, 1.5],
   };
   return {
