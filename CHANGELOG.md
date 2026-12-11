@@ -1,0 +1,78 @@
+# Changelog
+
+All notable changes to this project are documented here.
+The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html). Until 1.0.0, minor versions may change behaviour and results.
+
+## [Unreleased]
+
+### Planned
+- Live-cloud load test within free quotas and real-device push latency (v0.5.0).
+
+## [0.4.0] - 2026-12-12
+
+Engineering baseline: requirements, design records and project governance. No change to app behaviour or results.
+
+### Added
+- Software Requirements Specification in `docs/requirements/`: stakeholders and personas, functional requirements FR-01–FR-32, measurable non-functional requirements NFR-01–NFR-24, MoSCoW prioritisation, use cases UC-01–UC-10, user stories with acceptance tests, and a traceability matrix to code, tests and results.
+- Mermaid diagrams in `docs/diagrams/`: C4 context and containers, deployment profiles, end-to-end sequence, verification decision flow, report and alert state machines, data model, fan-out strategies, CI/CD pipeline.
+- Architecture decision records ADR-0001–0005 in `docs/adr/`.
+- README: live demo and CAP feed links, research-paper section with a results reproduction table, roadmap, releases and team; `CITATION.cff`; documentation index.
+- Community files: CONTRIBUTING, CODE_OF_CONDUCT (Contributor Covenant 2.1), SECURITY (private vulnerability reporting), SUPPORT, CODEOWNERS.
+- Issue forms (bug, feature, requirement, documentation), pull request template, release-note categories, Dependabot.
+- CodeQL scanning and a release workflow that attaches the web build and results bundle to each release.
+
+### Changed
+- CI split into separate lint, unit, rules and build jobs.
+
+## [0.3.0] - 2026-11-27
+
+Security hardening against fake reports, abuse and account hijacking.
+
+### Added
+- Account-trust weighting of corroboration and an independent-evidence gate before auto-verification.
+- Rate limits: one report per 20 s per account in Firestore rules; per-IP and per-account API limits with `Retry-After`; 32 KB body limit.
+- Two-person rule for evacuation orders, enforced in rules and the dispatcher (`dispatchOnApproval`).
+- Firebase App Check and admin MFA switches.
+- Ed25519-signed CAP/JSON feeds with the public key at `/.well-known/feed-signing-key.json`.
+- Strict security headers (CSP, HSTS, `X-Frame-Options`, `nosniff`, `Permissions-Policy`).
+- Sybil attack study (`sim/run-sybil.mjs`): 1 of 150 injected attacks succeeded with the defences, 112 without.
+- Threat model T1–T12 in `docs/security.md`.
+
+### Changed
+- Verification recalibrated with the defences on: wH 0.2, wC 0.6, wE 0.1, wR 0.1, τ_high 0.65, τ_low 0.30.
+- Load test and alert-latency results rerun with all rules enabled.
+
+### Fixed
+- A public query could return hidden (unapproved) evacuation orders; rules now require `approved == true` for non-admins, with a regression test.
+
+## [0.2.0] - 2026-11-27
+
+Research contributions: automatic verification, street-level targeting and a fan-out cost study.
+
+### Added
+- Confidence score S from river-station evidence (replayable JPS data adapter), corroboration, photo EXIF and reporter reputation, with auto-verify, hold and auto-dismiss decisions and a 10-minute re-scoring sweep.
+- Geohash indexing (precision 6 for alerts and push topics, 7 for map and routing) and radius-based alerts of up to 60 cells.
+- Safe routing to the nearest open relief centre that avoids flooded cells (OSRM).
+- Fan-out strategies (district topic, cell topics, per device) with a cost model and simulation study.
+- Production profile on Cloud Functions 2nd gen (`assessOnReport`, `dispatchOnAlert`, `sweep`, `api`) sharing the core with the free Worker profile.
+- CAP alerts with street-level polygons.
+
+## [0.1.0] - 2026-11-27
+
+First working version on free cloud plans.
+
+### Added
+- Resident and admin roles on Firebase Auth with Firestore security rules and 27 rules tests.
+- Flood reports with GPS, water level, compressed photo and note; offline queue.
+- Admin review queue sorted by crowd-corroboration score.
+- District alerts delivered by real-time listener and FCM web push through a Cloudflare Worker dispatcher.
+- Map of verified reports, alerts and relief centres; nearest relief centre with Google Maps and Waze links.
+- Dashboard by district and status; English and Bahasa Melayu; installable PWA.
+- Open CAP 1.2 Atom feed and JSON feed.
+- k6 flood-surge load test, alert-latency measurement and charts.
+
+[Unreleased]: https://github.com/Faryaan-Khan/flood-alert-kedah/compare/v0.4.0...HEAD
+[0.4.0]: https://github.com/Faryaan-Khan/flood-alert-kedah/compare/v0.3.0...v0.4.0
+[0.3.0]: https://github.com/Faryaan-Khan/flood-alert-kedah/compare/v0.2.0...v0.3.0
+[0.2.0]: https://github.com/Faryaan-Khan/flood-alert-kedah/compare/v0.1.0...v0.2.0
+[0.1.0]: https://github.com/Faryaan-Khan/flood-alert-kedah/releases/tag/v0.1.0
