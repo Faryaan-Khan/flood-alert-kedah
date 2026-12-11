@@ -1,7 +1,7 @@
 {
   "name": "flood-alert-kedah",
   "private": true,
-  "version": "0.1.0",
+  "version": "0.4.0",
   "description": "Cloud-based flood alert and community assistance system for Kedah, Malaysia, built on free-tier serverless services.",
   "type": "module",
   "scripts": {
