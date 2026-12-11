@@ -213,11 +213,14 @@ erDiagram
   ALERTS ||--o{ ALERT_RECEIPTS : "delivered as"
   STATIONS ||--o{ STATION_READINGS : produces
 
-  USERS { string uid PK
+  USERS {
+    string uid PK
     string role "resident | admin"
     string district
-    timestamp lastReportAt }
-  REPORTS { string id PK
+    timestamp lastReportAt
+  }
+  REPORTS {
+    string id PK
     string uid FK
     string district FK
     float lat
@@ -226,31 +229,48 @@ erDiagram
     string status "pending | verified | rejected"
     map confidence "score, decision, h, c, e, r"
     string gh6
-    string gh7 }
-  REPORT_PHOTOS { string reportId PK
+    string gh7
+  }
+  REPORT_PHOTOS {
+    string reportId PK
     string data "JPEG data URL"
-    string exif }
-  ALERTS { string id PK
+    string exif
+  }
+  ALERTS {
+    string id PK
     string severity "advisory | warning | evacuate"
     array cells "geohash-6, max 60"
     bool approved
     bool active
-    map delivery }
-  DEVICES { string id PK "sha256(token)"
+    map delivery
+  }
+  DEVICES {
+    string id PK "sha256(token)"
     string cell "geohash-6 only"
-    string district }
-  DISTRICTS { string id PK
-    string name }
-  RELIEF_CENTRES { string id PK
+    string district
+  }
+  DISTRICTS {
+    string id PK
+    string name
+  }
+  RELIEF_CENTRES {
+    string id PK
     int capacity
-    string status }
-  STATIONS { string id PK
-    map thresholds }
-  STATION_READINGS { string id PK
+    string status
+  }
+  STATIONS {
+    string id PK
+    map thresholds
+  }
+  STATION_READINGS {
+    string id PK
     float levelM
-    float rain1hMm }
-  ALERT_RECEIPTS { string id PK
-    string channel "fcm | realtime" }
+    float rain1hMm
+  }
+  ALERT_RECEIPTS {
+    string id PK
+    string channel "fcm | realtime"
+  }
 ```
 
 ## 9. Alert fan-out strategies
@@ -258,7 +278,7 @@ erDiagram
 ```mermaid
 flowchart LR
   A[Alert with N cells] --> S{Strategy}
-  S -->|district| D["1 send to district_&lt;id&gt;<br/>~16,700 devices / alert<br/>2.4% in flood area"]
+  S -->|district| D["1 send to district_ID<br/>~16,700 devices / alert<br/>2.4% in flood area"]
   S -->|"cells (default)"| C["⌈N/5⌉ condition sends<br/>~770 devices / alert<br/>48.5% in flood area"]
   S -->|per device| P["registry query + 1 send per token<br/>same 770 devices<br/>~80× cost, 6.3 s for 5,000"]
 ```
