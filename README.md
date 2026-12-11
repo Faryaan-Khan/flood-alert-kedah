@@ -1,12 +1,47 @@
-# Banjir Alert Kedah
+<div align="center">
 
-**Community flood reporting, verified alerts and the nearest relief centre, on free serverless cloud services.**
+# 🌊 Banjir Alert Kedah
 
+**Community flood reporting, automatically verified alerts sent street by street, and a safe route to the nearest relief centre, on serverless cloud.**
+
+[![Live demo](https://img.shields.io/badge/demo-live-2ea44f?logo=firebase&logoColor=white)](https://banjir-alert-kedah-79ee8.web.app)
+[![CAP 1.2 feed](https://img.shields.io/badge/CAP%201.2-feed-orange?logo=rss&logoColor=white)](https://flood-alert-dispatcher.faryaank.workers.dev/cap.xml)
 [![CI](https://github.com/Faryaan-Khan/flood-alert-kedah/actions/workflows/ci.yml/badge.svg)](https://github.com/Faryaan-Khan/flood-alert-kedah/actions/workflows/ci.yml)
+[![CodeQL](https://github.com/Faryaan-Khan/flood-alert-kedah/actions/workflows/codeql.yml/badge.svg)](https://github.com/Faryaan-Khan/flood-alert-kedah/actions/workflows/codeql.yml)
+[![Release](https://img.shields.io/github/v/release/Faryaan-Khan/flood-alert-kedah?sort=semver)](https://github.com/Faryaan-Khan/flood-alert-kedah/releases)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
-![Firebase](https://img.shields.io/badge/Firebase-Spark%20(free)-FFCA28?logo=firebase&logoColor=black)
-![Cloudflare Workers](https://img.shields.io/badge/Cloudflare-Workers%20(free)-F38020?logo=cloudflare&logoColor=white)
+<br/>
+![Firebase](https://img.shields.io/badge/Firebase-FFCA28?logo=firebase&logoColor=black)
+![Google Cloud](https://img.shields.io/badge/Google%20Cloud-asia--southeast1-4285F4?logo=googlecloud&logoColor=white)
+![Cloudflare Workers](https://img.shields.io/badge/Cloudflare-Workers-F38020?logo=cloudflare&logoColor=white)
 ![React](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=black)
+![PWA](https://img.shields.io/badge/PWA-offline%20ready-5A0FC8?logo=pwa&logoColor=white)
+
+### [▶ Open the live demo](https://banjir-alert-kedah-79ee8.web.app) · [📡 CAP alert feed](https://flood-alert-dispatcher.faryaank.workers.dev/cap.xml) · [📄 Research paper](#research-paper) · [📚 Docs](docs/README.md) · [🗺️ Roadmap](#roadmap)
+
+</div>
+
+> [!NOTE]
+> Research prototype. Relief centres and river stations are **sample data**, and the feed is marked `Test`. In a real flood, follow NADMA and JPS instructions and call **999**.
+
+<details>
+<summary><b>Contents</b></summary>
+
+- [Features](#features)
+- [What is new compared with existing work](#what-is-new-compared-with-existing-work)
+- [Architecture](#architecture)
+- [Results](#results)
+- [Research paper](#research-paper)
+- [Quick start](#quick-start-local-no-accounts-needed)
+- [Tests](#tests)
+- [Engineering documentation](#engineering-documentation)
+- [Project structure](#project-structure)
+- [Versioning and releases](#versioning-and-releases)
+- [Roadmap](#roadmap)
+- [Contributing](#contributing)
+- [Team](#team)
+
+</details>
 
 Kedah floods almost every monsoon season. In September 2024, 8,066 people were evacuated to 41 relief centres across five districts. During floods, residents often get news late and unverified, through WhatsApp forwards and word of mouth.
 
@@ -79,7 +114,7 @@ The same core code runs in two deployment profiles:
 - **Production** (Firebase Blaze, pay-as-you-go, `asia-southeast1`): Cloud Functions triggered by new reports and alerts, a 10-minute scheduled sweep, and an HTTPS API. This is the design the paper describes.
 - **Free demo** (Firebase Spark + Cloudflare Workers free plan): the app calls a Cloudflare Worker that runs the same scoring and fan-out code, with a cron trigger for the sweep.
 
-Details: [docs/architecture.md](docs/architecture.md).
+Details: [docs/architecture.md](docs/architecture.md). More diagrams (C4 context and containers, end-to-end sequence, verification flow, state machines, data model, CI/CD): [docs/diagrams](docs/diagrams/README.md). Key design decisions are recorded as [ADRs](docs/adr/README.md).
 
 ## Results
 
@@ -98,6 +133,34 @@ The emulator's single process saturates on report writes from 200 users; reads s
 **Attack resistance** (150 injected fake-report attacks of 3–50 accounts, incl. forged photo EXIF and accounts prepared days in advance): 1 succeeded with the defences in use, against 112 of 150 with none.
 
 **Street-level alerts** (200k synthetic subscribers, 80 floods): geohash-cell topics alert ~770 phones per flood instead of ~16,700 (district) or ~43,900 (25 km radius), still reaching everyone in the flooded area, at the same ~125 ms dispatch and ~$0.0035 per 1,000 alerts; per-device sending costs ~80× more.
+
+## Research paper
+
+This repository is the implementation and evidence for the paper **"Cloud-Based Flood Alert and Community Assistance System"** (CDE2333 Cloud Computing, Albukhary International University, 2026), by Faryaan Khan Boodhoo, Hammad Hassan and Maria Saibaa. The paper describes the production (pay-as-you-go) architecture; this repository runs it, plus a free deployment for the public demo.
+
+**Contributions and where to find them**
+
+| # | Contribution | Design | Code | Evidence |
+|---|---|---|---|---|
+| 1 | Automatic report verification (score *S* + independent-evidence gate) | [verification.md](docs/verification.md), [ADR-0004](docs/adr/0004-verification-score-and-gate.md) | [`shared/verification.js`](shared/verification.js) | [results](results/README.md#automatic-verification) |
+| 2 | Street-level geohash targeting and flood-avoiding routing | [targeting-and-fanout.md](docs/targeting-and-fanout.md), [ADR-0003](docs/adr/0003-geohash-targeting.md) | [`shared/geohash.js`](shared/geohash.js), [`shared/routing.js`](shared/routing.js) | [results](results/README.md#alert-fan-out) |
+| 3 | Cloud-efficiency study of alert fan-out strategies | [targeting-and-fanout.md](docs/targeting-and-fanout.md) | [`shared/fanout.js`](shared/fanout.js), [`server/dispatch.js`](server/dispatch.js) | [results](results/README.md#alert-fan-out) |
+| 4 | Open, signed CAP 1.2 feed | [api.md](docs/api.md), [ADR-0005](docs/adr/0005-open-signed-cap-feed.md) | [`shared/cap.js`](shared/cap.js) | [live feed](https://flood-alert-dispatcher.faryaank.workers.dev/cap.xml) |
+| + | Security and Sybil resistance | [security.md](docs/security.md) | [`server/security.js`](server/security.js), [`firebase/firestore.rules`](firebase/firestore.rules) | [results](results/README.md#fake-report-attack-sybil) |
+
+**Reproducing the paper's results**
+
+| Result in the paper | Command | Data | Chart |
+|---|---|---|---|
+| Verification: admin workload, precision, ablation | `node sim/run-verification.mjs` | [`results/verification/`](results/verification/) | [`verification-workload`](results/charts/verification-workload.png), [`verification-tau-sweep`](results/charts/verification-tau-sweep.png) |
+| Sybil attack study | `node sim/run-sybil.mjs` | [`results/security/`](results/security/) | [`sybil-attack`](results/charts/sybil-attack.png) |
+| Targeting precision and fan-out cost/latency | `node sim/run-fanout.mjs` (part B needs the Firestore emulator) | [`results/fanout/`](results/fanout/) | [`fanout-targeting`](results/charts/fanout-targeting.png), [`fanout-latency`](results/charts/fanout-latency.png), [`fanout-cost`](results/charts/fanout-cost.png) |
+| Flood-surge load test | `k6 run -e LEVELS=10,25,50,100,200,400 -e STEP=45s -e USERS=60 -e OUT_PREFIX=results/raw/k6-emulator k6/flood-surge.js` | [`results/load-test-emulator.csv`](results/load-test-emulator.csv) | [`load-test-emulator`](results/charts/load-test-emulator.png) |
+| Alert latency | `node scripts/alert-latency.mjs --trials 50` | [`results/raw/`](results/raw/) | [`alert-latency-emulator`](results/charts/alert-latency-emulator.png) |
+
+Charts are regenerated with `npm run charts`. Set-up, environment and threats to validity: [results/README.md](results/README.md). Each release is a frozen snapshot of code and results; the paper cites the release it was written against, and **v1.0.0** will be the submitted version.
+
+**Cite this work:** use GitHub's *Cite this repository* button (from [`CITATION.cff`](CITATION.cff)).
 
 ## Quick start (local, no accounts needed)
 
@@ -128,19 +191,18 @@ npm run test:unit   # unit tests only
 
 CI runs both and builds the app on every push.
 
-## Documentation
+## Engineering documentation
 
-| Document | For |
+| Area | Document |
 |---|---|
-| [User guide](docs/user-guide.md) | residents, the public and admins |
-| [Architecture](docs/architecture.md) | components, data flows, data model, scaling |
-| [Automatic verification](docs/verification.md) | the confidence score S, thresholds, data sources |
-| [Street-level targeting and fan-out](docs/targeting-and-fanout.md) | geohash cells, delivery strategies, safe routing |
-| [Crowd-corroboration score](docs/corroboration-score.md) | the corroboration component in detail |
-| [Dispatcher API](docs/api.md) | push endpoints and the open CAP/JSON feeds |
-| [Security, abuse resistance and availability](docs/security.md) | threat model, fake-report defences, hijack protection, what is public |
-| [Deployment](docs/deployment.md) | going live on free plans |
-| [Evaluation](results/README.md) | load-test and latency method and results |
+| **Requirements (SRS)** | [Overview](docs/requirements/README.md) · [Stakeholders and personas](docs/requirements/stakeholders.md) · [Functional (FR)](docs/requirements/functional.md) · [Non-functional (NFR)](docs/requirements/non-functional.md) · [MoSCoW](docs/requirements/moscow.md) · [Use cases](docs/requirements/use-cases.md) · [User stories](docs/requirements/user-stories.md) · [Traceability](docs/requirements/traceability.md) |
+| **Design** | [Architecture](docs/architecture.md) · [Diagrams](docs/diagrams/README.md) · [Decision records](docs/adr/README.md) |
+| **Algorithms** | [Automatic verification](docs/verification.md) · [Targeting and fan-out](docs/targeting-and-fanout.md) · [Corroboration score](docs/corroboration-score.md) |
+| **Interfaces** | [Dispatcher API and CAP/JSON feeds](docs/api.md) |
+| **Security** | [Threat model and defences](docs/security.md) · [Security policy](SECURITY.md) |
+| **Operations** | [Deployment](docs/deployment.md) · [Evaluation](results/README.md) |
+| **Users** | [User guide](docs/user-guide.md) |
+| **Project** | [Contributing](CONTRIBUTING.md) · [Code of conduct](CODE_OF_CONDUCT.md) · [Changelog](CHANGELOG.md) · [Support](SUPPORT.md) |
 
 ## Project structure
 
@@ -164,9 +226,46 @@ docs/       documentation
 
 District centre points are approximate. **The relief centres and river stations are sample data**, labelled "SAMPLE", until real data is confirmed from official sources (JPS Public InfoBanjir has no official API; the station adapter replays recorded-style sample readings). Simulation results use synthetic scenarios. The CAP feed is marked `Test` by default.
 
-## Acknowledgements
+## Versioning and releases
 
-Group project for CDE2333 Cloud Computing, School of Computing and Informatics, Albukhary International University: Faryaan Khan Boodhoo, Hammad Hassan and Maria Saibaa. Map data © OpenStreetMap contributors.
+The project follows [Semantic Versioning](https://semver.org/) and keeps a [changelog](CHANGELOG.md). Every [release](https://github.com/Faryaan-Khan/flood-alert-kedah/releases) has notes, screenshots or charts for that version, and downloadable build and results bundles.
+
+| Version | Highlights |
+|---|---|
+| [v0.1.0](https://github.com/Faryaan-Khan/flood-alert-kedah/releases/tag/v0.1.0) | MVP: reports, admin review, district alerts, map, dashboard, offline queue, CAP feed |
+| [v0.2.0](https://github.com/Faryaan-Khan/flood-alert-kedah/releases/tag/v0.2.0) | Automatic verification, street-level targeting, fan-out study, production profile |
+| [v0.3.0](https://github.com/Faryaan-Khan/flood-alert-kedah/releases/tag/v0.3.0) | Security hardening: Sybil defences, rate limits, two-person rule, signed feeds |
+| [v0.4.0](https://github.com/Faryaan-Khan/flood-alert-kedah/releases/tag/v0.4.0) | Requirements, diagrams, decision records, CI and project governance |
+
+## Roadmap
+
+Tracked on the [project board](https://github.com/users/Faryaan-Khan/projects) and in [milestones](https://github.com/Faryaan-Khan/flood-alert-kedah/milestones).
+
+- [x] MVP on free cloud plans
+- [x] Automatic verification, street-level alerts, fan-out study
+- [x] Security hardening and attack study
+- [x] Requirements specification, diagrams and engineering process
+- [ ] **v0.5.0** Live deployment measurements: load test within free quotas, real-device push latency
+- [ ] Verification calibrated on real labelled reports
+- [ ] Photos in Cloud Storage for the production profile
+- [ ] Live JPS station data when an official source is available
+- [ ] **v1.0.0** Version submitted with the paper
+
+## Contributing
+
+Contributions are welcome. Read [CONTRIBUTING.md](CONTRIBUTING.md), pick an issue and open a pull request. Report vulnerabilities privately as described in [SECURITY.md](SECURITY.md).
+
+## Team
+
+Group project for CDE2333 Cloud Computing, School of Computing and Informatics, Albukhary International University, Alor Setar, Kedah.
+
+| | Role |
+|---|---|
+| **Faryaan Khan Boodhoo** ([@Faryaan-Khan](https://github.com/Faryaan-Khan)) | Lead developer, architecture, evaluation |
+| **Hammad Hassan** ([@imhammad](https://github.com/imhammad)) | Team member |
+| **Maria Saibaa** | Team member |
+
+Map data © OpenStreetMap contributors.
 
 ## Licence
 
