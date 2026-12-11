@@ -1,0 +1,18 @@
+name: Documentation
+description: Something in the docs is missing, wrong or unclear.
+title: "[Docs]: "
+labels: ["type: docs"]
+body:
+  - type: input
+    id: page
+    attributes:
+      label: Page or file
+      placeholder: docs/deployment.md
+    validations:
+      required: true
+  - type: textarea
+    id: problem
+    attributes:
+      label: What is wrong or missing?
+    validations:
+      required: true

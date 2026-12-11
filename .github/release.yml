@@ -1,0 +1,19 @@
+# Categories for automatically generated release notes
+changelog:
+  exclude:
+    labels: ["skip-changelog"]
+  categories:
+    - title: New features
+      labels: ["type: feature"]
+    - title: Research contributions
+      labels: ["type: research"]
+    - title: Security
+      labels: ["type: security"]
+    - title: Bug fixes
+      labels: ["type: bug"]
+    - title: Requirements and documentation
+      labels: ["type: docs", "type: requirement"]
+    - title: CI and maintenance
+      labels: ["type: chore", "type: ci", "dependencies"]
+    - title: Other changes
+      labels: ["*"]

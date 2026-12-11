@@ -1,0 +1,11 @@
+# Default reviewers for every change
+*                       @Faryaan-Khan
+
+# Security-critical paths need the maintainer's review
+/firebase/              @Faryaan-Khan
+/server/security.js     @Faryaan-Khan
+/shared/verification.js @Faryaan-Khan
+/.github/               @Faryaan-Khan
+
+# Documentation and requirements
+/docs/                  @Faryaan-Khan @imhammad

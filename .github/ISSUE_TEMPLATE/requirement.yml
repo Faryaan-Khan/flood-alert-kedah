@@ -1,0 +1,49 @@
+name: Requirement proposal
+description: Propose a new or changed functional (FR) or non-functional (NFR) requirement.
+title: "[Req]: "
+labels: ["type: requirement", "status: triage"]
+body:
+  - type: markdown
+    attributes:
+      value: Accepted proposals get an ID and are added to [docs/requirements](https://github.com/Faryaan-Khan/flood-alert-kedah/tree/main/docs/requirements).
+  - type: dropdown
+    id: kind
+    attributes:
+      label: Kind
+      options:
+        - Functional (FR)
+        - Non-functional (NFR)
+    validations:
+      required: true
+  - type: textarea
+    id: statement
+    attributes:
+      label: Requirement statement
+      description: One testable sentence using "shall".
+      placeholder: The system shall notify subscribed residents in the affected geohash cells within 5 s of an admin publishing an alert.
+    validations:
+      required: true
+  - type: textarea
+    id: rationale
+    attributes:
+      label: Rationale and stakeholder
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Acceptance criteria
+      description: Given / When / Then, or a measurable target.
+    validations:
+      required: true
+  - type: dropdown
+    id: priority
+    attributes:
+      label: Priority (MoSCoW)
+      options:
+        - Must have
+        - Should have
+        - Could have
+        - Won't have (this release)
+    validations:
+      required: true
