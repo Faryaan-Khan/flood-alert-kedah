@@ -1,0 +1,36 @@
+name: Feature request
+description: Suggest a new capability or an improvement.
+title: "[Feature]: "
+labels: ["type: feature", "status: triage"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem
+      description: Who has the problem and what is it? (e.g. "As a resident without data, I can't…")
+    validations:
+      required: true
+  - type: textarea
+    id: solution
+    attributes:
+      label: Proposed solution
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered
+  - type: dropdown
+    id: priority
+    attributes:
+      label: Suggested priority (MoSCoW)
+      options:
+        - Must have
+        - Should have
+        - Could have
+        - Won't have (this release)
+  - type: input
+    id: requirements
+    attributes:
+      label: Related requirement IDs
+      placeholder: FR-07, NFR-03

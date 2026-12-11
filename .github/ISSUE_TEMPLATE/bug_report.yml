@@ -1,0 +1,67 @@
+name: Bug report
+description: Something in the app, the dispatcher or the feeds does not work as documented.
+title: "[Bug]: "
+labels: ["type: bug", "status: triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting. **Security problems go to the [private reporting form](https://github.com/Faryaan-Khan/flood-alert-kedah/security/advisories/new), not here.**
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - Web app (map, report form, dashboard)
+        - Admin panel
+        - Automatic verification
+        - Alerts and push notifications
+        - CAP / JSON feed
+        - Firestore security rules
+        - Deployment / CI
+        - Other
+    validations:
+      required: true
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened?
+      description: What did you see, and what did you expect instead?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Sign in as resident1@demo.test on the emulators
+        2. Open Report and pick "knee"
+        3. ...
+    validations:
+      required: true
+  - type: dropdown
+    id: env
+    attributes:
+      label: Where
+      options:
+        - Live demo (banjir-alert-kedah-79ee8.web.app)
+        - Local emulators
+        - Own deployment
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version or commit
+      placeholder: v0.4.0 or a commit SHA
+  - type: input
+    id: device
+    attributes:
+      label: Device and browser
+      placeholder: Android 14, Chrome 131
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs or screenshots
+      description: Browser console, Worker logs or screenshots. Remove tokens and personal data first.
+      render: shell
