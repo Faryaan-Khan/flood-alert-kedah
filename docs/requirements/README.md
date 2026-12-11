@@ -8,8 +8,8 @@ This folder is the project's Software Requirements Specification (SRS), loosely 
 | Document | Contents |
 |---|---|
 | [Stakeholders and personas](stakeholders.md) | who the system serves and what each needs |
-| [Functional requirements](functional.md) | FR-01 … FR-28, grouped by capability |
-| [Non-functional requirements](non-functional.md) | NFR-01 … NFR-20: performance, security, availability, cost, usability, privacy |
+| [Functional requirements](functional.md) | FR-01 … FR-32, grouped by capability |
+| [Non-functional requirements](non-functional.md) | NFR-01 … NFR-24: performance, security, availability, cost, usability, privacy |
 | [MoSCoW prioritisation](moscow.md) | Must / Should / Could / Won't, per release |
 | [Use cases](use-cases.md) | UC-01 … UC-10 with actors, flows and a use-case diagram |
 | [User stories](user-stories.md) | stories with Given/When/Then acceptance tests |
