@@ -1,0 +1,31 @@
+cff-version: 1.2.0
+message: "If you use this software or its results, please cite it as below."
+title: "Banjir Alert Kedah: Cloud-Based Flood Alert and Community Assistance System"
+type: software
+authors:
+  - family-names: "Khan Boodhoo"
+    given-names: "Faryaan"
+  - family-names: "Hassan"
+    given-names: "Hammad"
+  - family-names: "Saibaa"
+    given-names: "Maria"
+repository-code: "https://github.com/Faryaan-Khan/flood-alert-kedah"
+url: "https://banjir-alert-kedah-79ee8.web.app"
+abstract: >-
+  A serverless flood alert and community assistance system for Kedah, Malaysia.
+  Residents report floods from their phones; reports are verified automatically
+  from river-station data, trust-weighted corroboration, photo metadata and
+  reporter reputation; alerts are delivered to geohash cells around the flood;
+  residents are routed to the nearest open relief centre around flooded roads;
+  and verified alerts are published as a signed CAP 1.2 feed.
+keywords:
+  - flood early warning
+  - crowdsourcing
+  - serverless
+  - Firebase
+  - geohash
+  - Common Alerting Protocol
+  - Malaysia
+license: MIT
+version: "0.4.0"
+date-released: "2026-12-12"
