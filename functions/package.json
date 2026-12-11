@@ -8,7 +8,7 @@
     "prepare-shared": "node ../scripts/copy-shared.mjs"
   },
   "dependencies": {
-    "firebase-admin": "^13.0.0",
+    "firebase-admin": "^14.5.1",
     "firebase-functions": "^6.0.0"
   }
 }
