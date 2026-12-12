@@ -139,7 +139,8 @@ function addOverlays(map, theme) {
       'circle-stroke-width': 1.5,
     },
   });
-  const ring = theme === 'dark' ? '#0b0e13' : '#ffffff';
+  // Outline contrasts with the map: black on the day map, white on the night map.
+  const ring = theme === 'dark' ? '#ffffff' : '#0b0d12';
   for (const [name, fill] of [['centre-open', CENTRE_GREEN[theme]], ['centre-closed', CLOSED_GREY[theme]]]) {
     if (!map.hasImage(name)) map.addImage(name, badgeImage(fill, ring), { pixelRatio: 2 });
   }

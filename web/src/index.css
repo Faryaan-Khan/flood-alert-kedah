@@ -1321,10 +1321,11 @@ html.theme-fade *::after {
   border-radius: 50%;
   background: #0f9d58;
   color: #fff;
-  box-shadow: 0 0 0 1.5px var(--bg-elev);
+  box-shadow: 0 0 0 1.5px #0b0d12;
 }
 [data-theme='dark'] .swatch.pin {
   background: #2fbf71;
+  box-shadow: 0 0 0 1.5px #fff;
 }
 .swatch.me {
   width: 12px;
@@ -1606,14 +1607,14 @@ html.theme-fade *::after {
   border-radius: 50% 50% 50% 4px;
   transform: rotate(-45deg);
   background: var(--pin);
-  box-shadow: 0 0 0 2.5px #fff, 0 8px 18px rgba(0, 0, 0, 0.3);
+  box-shadow: 0 0 0 2.5px #0b0d12, 0 8px 18px rgba(0, 0, 0, 0.3);
   display: flex;
   align-items: center;
   justify-content: center;
   color: #fff;
 }
 [data-theme='dark'] .pin-drop {
-  box-shadow: 0 0 0 2.5px #0b0e13, 0 8px 18px rgba(0, 0, 0, 0.5);
+  box-shadow: 0 0 0 2.5px #fff, 0 8px 18px rgba(0, 0, 0, 0.5);
 }
 .pin-drop svg {
   transform: rotate(45deg);
