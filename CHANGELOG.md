@@ -11,7 +11,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ### Added
 - A short note under the map-app buttons that Grab picks the pickup spot from your GPS.
-- Routes that use a car ferry (e.g. to Langkawi) draw the sea crossing dashed, say "Take the ferry", and warn that ferries stop in storms.
+- Routes that use a car ferry (e.g. to Langkawi) draw the sea crossing dashed, say "Take the ferry", and warn that ferries stop in storms. Start asks for a deliberate confirm on ferry routes and full centres, offering the nearest open centre on your side first.
 
 ### Planned
 - Live-cloud load test within free quotas and real-device push latency (v0.6.0).
