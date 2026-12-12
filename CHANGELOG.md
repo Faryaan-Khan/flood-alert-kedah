@@ -10,13 +10,14 @@ Full redesign of the web app ("Tide"). Data flows, security rules and the `share
 ### Added
 - Vector map (MapLibre GL JS with OpenFreeMap tiles, no API key): street and place icons, 3D buildings, and a night map that switches on after sunset in Kedah or when the phone is in dark mode.
 - Turn-by-turn directions to a relief centre: route options with travel times on the map, arrival time, next-turn banner, step list, spoken directions (English and Bahasa Melayu), and a live check that warns and reroutes when a new flood report lands on the route.
-- Day/night button in the top bar: the sun morphs into a crescent moon. Auto is light by day and dark after sunset in Kedah; the button or the Light/Dark setting (Account page, map layers panel) overrides it for the rest of the visit.
+- Day/night button in the top bar: the sun morphs into a crescent moon. Auto is light by day and dark after sunset in Kedah; the button or the Light/Dark setting (Profile page, map layers panel) overrides it for the rest of the visit.
 - Alerts page listing active alerts, most urgent first, with *Show on map*.
 - Relief centres drawn like map places, with a dropped pin for the selected centre.
 
 ### Changed
 - New design system: Inter typeface (self-hosted), glass surfaces, floating tab bar, bottom sheet on phones and side panel on desktop, spring motion that respects *reduce motion*.
-- Map, Report, My reports, Account, Admin and Dashboard pages restyled; the report form's submit and rate-limit logic is untouched.
+- The Sign in / Account tab is now always called Profile; signed-out visitors see the sign-in form there, and the map and alerts stay open to everyone.
+- Map, Report, My reports, Profile, Admin and Dashboard pages restyled; the report form's submit and rate-limit logic is untouched.
 - Content-Security-Policy allows `tiles.openfreemap.org` instead of the OpenStreetMap raster tile hosts, and `blob:` workers, which the map's tile decoder needs.
 - Service-worker shell cache renamed so returning visitors get the new app.
 

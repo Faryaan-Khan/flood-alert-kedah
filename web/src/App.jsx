@@ -71,7 +71,7 @@ function TabBar({ user, isAdmin, alertCount, t }) {
     { to: '/alerts', icon: 'bell', label: t('nav_alerts'), badge: alertCount },
     { to: '/report', icon: 'report', label: t('nav_report') },
     ...(user ? [{ to: '/my-reports', icon: 'list', label: t('nav_myReports') }] : []),
-    { to: '/account', icon: 'user', label: user ? t('nav_account') : t('nav_signIn') },
+    { to: '/account', icon: 'user', label: t('nav_profile') },
   ];
   const adminTabs = isAdmin
     ? [
