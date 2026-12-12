@@ -813,7 +813,10 @@ export default function MapPage({ alerts, active = true }) {
             <p>{ferryRoute ? t('ferryConfirmBody') : t('centreFullNotice')}</p>
             {altCentre && (
               <button className="btn btn-primary btn-block" onClick={() => (setConfirmStart(false), setSelectedId(altCentre.id), setPicked(true), setPlanFor(altCentre.id))}>
-                {t('goToInstead', { name: altCentre.name, km: altCentre.distanceKm.toFixed(1) })}
+                <span className="confirm-go">
+                  <span>{t('goToClosest')}</span>
+                  <small>{altCentre.name.replace(/^SAMPLE Relief Centre /, '')} · {altCentre.distanceKm.toFixed(1)} km</small>
+                </span>
               </button>
             )}
             <button className="btn btn-tonal btn-block" onClick={() => (setConfirmStart(false), startNav())}>
