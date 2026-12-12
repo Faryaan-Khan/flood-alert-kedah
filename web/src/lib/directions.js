@@ -154,22 +154,50 @@ export function arrivalTime(s, lang = 'en') {
  * to it and what is left of the trip. Uses the closest route vertex, which is
  * plenty at car speeds with GPS updates every second or two.
  */
+// Project a point onto segment a-b in a local metric frame (fine at street
+// scale). Returns the fraction along the segment and the distance in metres.
+function project(here, a, b) {
+  const k = Math.cos((here.lat * Math.PI) / 180) * 111320;
+  const ax = a[0] * k, ay = a[1] * 110540;
+  const bx = b[0] * k, by = b[1] * 110540;
+  const px = here.lng * k, py = here.lat * 110540;
+  const dx = bx - ax, dy = by - ay;
+  const len2 = dx * dx + dy * dy;
+  const t = len2 ? Math.max(0, Math.min(1, ((px - ax) * dx + (py - ay) * dy) / len2)) : 0;
+  const qx = ax + t * dx, qy = ay + t * dy;
+  return { t, d: Math.hypot(px - qx, py - qy) };
+}
+
+const segKm = (a, b) => haversineKm({ lng: a[0], lat: a[1] }, { lng: b[0], lat: b[1] });
+
+/**
+ * Where you are along the route, like Waze: your position is projected onto
+ * the nearest part of the line (so a shortcut that rejoins further on skips
+ * ahead, and going back brings the line back), and only the part ahead is
+ * returned for drawing.
+ */
 export function progress(route, here) {
-  if (!route?.steps?.length || !here) return null;
+  if (!route?.steps?.length || !here || route.coords.length < 2) return null;
   const pts = route.coords;
-  let best = 0;
-  let bestD = Infinity;
-  for (let i = 0; i < pts.length; i++) {
-    const d = haversineKm(here, { lng: pts[i][0], lat: pts[i][1] });
-    if (d < bestD) {
-      bestD = d;
-      best = i;
+  let seg = 0;
+  let best = { t: 0, d: Infinity };
+  for (let i = 0; i < pts.length - 1; i++) {
+    const p = project(here, pts[i], pts[i + 1]);
+    // Prefer the later segment on near-ties, so a road that doubles back on
+    // itself counts as progress.
+    if (p.d < best.d - 0.5 || (Math.abs(p.d - best.d) <= 0.5 && i > seg)) {
+      best = p;
+      seg = i;
     }
   }
-  // Distance along the polyline from the closest vertex to the end.
-  let remainingKm = 0;
-  for (let i = best; i < pts.length - 1; i++) remainingKm += haversineKm({ lng: pts[i][0], lat: pts[i][1] }, { lng: pts[i + 1][0], lat: pts[i + 1][1] });
-  // Next step = first manoeuvre ahead of us.
+  const a = pts[seg];
+  const b = pts[seg + 1];
+  const snap = [a[0] + (b[0] - a[0]) * best.t, a[1] + (b[1] - a[1]) * best.t];
+  // Along-route distance from the snapped point to each vertex ahead.
+  const cum = new Array(pts.length).fill(0);
+  cum[seg + 1] = segKm(snap, b);
+  for (let i = seg + 2; i < pts.length; i++) cum[i] = cum[i - 1] + segKm(pts[i - 1], pts[i]);
+  const remainingKm = cum[pts.length - 1];
   const vertexOf = (loc) => {
     let k = 0;
     let kd = Infinity;
@@ -182,11 +210,11 @@ export function progress(route, here) {
     }
     return k;
   };
-  const stepVertices = route.steps.map((s) => vertexOf(s.location));
-  let idx = stepVertices.findIndex((v, i) => i > 0 && v > best);
+  const stepVertices = route.__sv ?? (route.__sv = route.steps.map((s) => vertexOf(s.location)));
+  let idx = stepVertices.findIndex((v, i) => i > 0 && v > seg);
   if (idx === -1) idx = route.steps.length - 1;
   const next = route.steps[idx];
-  const toNextKm = haversineKm(here, next.location);
+  const toNextKm = stepVertices[idx] > seg ? cum[stepVertices[idx]] : haversineKm(here, next.location);
   const ratio = route.distanceM ? (remainingKm * 1000) / route.distanceM : 0;
   return {
     stepIndex: idx,
@@ -195,6 +223,30 @@ export function progress(route, here) {
     toNextM: toNextKm * 1000,
     remainingM: remainingKm * 1000,
     remainingS: route.durationS * ratio,
-    offRouteM: bestD * 1000,
+    offRouteM: best.d,
+    snapped: { lng: snap[0], lat: snap[1] },
+    ahead: [snap, ...pts.slice(seg + 1)],
   };
+}
+
+// Distances read aloud are rounded the way people say them.
+export function spokenDistance(m, lang = 'en') {
+  let v;
+  if (m >= 950) {
+    const km = Math.round(m / 500) / 2;
+    v = `${km.toString().replace('.', lang === 'ms' ? ',' : '.')} ${lang === 'ms' ? 'kilometer' : km === 1 ? 'kilometre' : 'kilometres'}`;
+  }
+  else if (m >= 300) v = `${Math.round(m / 100) * 100} ${lang === 'ms' ? 'meter' : 'metres'}`;
+  else v = `${Math.max(50, Math.round(m / 50) * 50)} ${lang === 'ms' ? 'meter' : 'metres'}`;
+  return lang === 'ms' ? `Dalam ${v}` : `In ${v}`;
+}
+
+/**
+ * When to speak, scaled to speed like Waze: an early prompt about 30 s before
+ * the turn and a "now" prompt about 8 s before, never closer than a walker
+ * needs (150 m / 25 m).
+ */
+export function promptDistances(speedMs) {
+  const v = Number.isFinite(speedMs) && speedMs > 0 ? speedMs : 1.4;
+  return { early: Math.min(2500, Math.max(150, v * 30)), now: Math.min(400, Math.max(25, v * 8)) };
 }

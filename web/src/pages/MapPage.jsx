@@ -14,7 +14,7 @@ import Sheet from '../components/Sheet.jsx';
 import Icon from '../components/Icon.jsx';
 import { useCompass } from '../lib/compass.js';
 import { centreState, isOpenCentre, spacesLeft, worthSwitching } from '../lib/centres.js';
-import { arrivalTime, fetchFloodDetours, fetchRoutesWithSteps, formatDistance, formatDuration, instruction, maneuverIcon, progress } from '../lib/directions.js';
+import { arrivalTime, fetchFloodDetours, fetchRoutesWithSteps, formatDistance, formatDuration, instruction, maneuverIcon, progress, promptDistances, spokenDistance } from '../lib/directions.js';
 
 const SEV_RANK = { evacuate: 3, warning: 2, advisory: 1 };
 const isOpen = isOpenCentre;
@@ -169,6 +169,7 @@ export default function MapPage({ alerts, active = true }) {
   const [layersOpen, setLayersOpen] = useState(false);
   const [reportPopup, setReportPopup] = useState(null);
   const watchId = useRef(null);
+  const lastGoodFix = useRef(null);
   const lastSpoken = useRef(-1);
   const voice = useVoice(lang);
   const compass = useCompass();
@@ -241,7 +242,14 @@ export default function MapPage({ alerts, active = true }) {
     if (watchId.current != null || !navigator.geolocation) return;
     watchId.current = navigator.geolocation.watchPosition(
       (p) => {
-        setMe({ lat: p.coords.latitude, lng: p.coords.longitude, heading: p.coords.heading, speed: p.coords.speed });
+        // Phone GPS in a browser wanders between buildings. Drop a poor fix
+        // when a good one arrived moments ago, so the dot does not jump.
+        const acc = p.coords.accuracy;
+        const now = Date.now();
+        const good = lastGoodFix.current;
+        if (Number.isFinite(acc) && acc > 40 && good && now - good.t < 15000 && good.acc < 25) return;
+        if (Number.isFinite(acc) && acc <= 25) lastGoodFix.current = { t: now, acc };
+        setMe({ lat: p.coords.latitude, lng: p.coords.longitude, heading: p.coords.heading, speed: p.coords.speed, accuracy: acc });
         const v = p.coords.speed;
         if (Number.isFinite(v) && v >= 0) setSpeedAvg((a) => ({ v: a.v == null ? v : a.v * 0.92 + v * 0.08, n: a.n + 1 }));
       },
@@ -390,17 +398,38 @@ export default function MapPage({ alerts, active = true }) {
     return p;
   }, [mode, plan, me, speedAvg]);
 
-  // Speak each new manoeuvre once, and announce arrival.
+  // Speak each manoeuvre like Waze: an early prompt with a rounded distance
+  // and a "now" prompt just before the turn, timed by your speed.
   useEffect(() => {
     if (!nav) return;
-    if (nav.stepIndex !== lastSpoken.current) {
-      lastSpoken.current = nav.stepIndex;
-      voice.say(`${formatDistance(nav.toNextM)}, ${instruction(nav.next, lang, plan.route.centre.name)}`);
+    const st = lastSpoken.current;
+    const step = nav.stepIndex;
+    const said = st && st.step === step ? { ...st } : { step, early: false, now: false };
+    const speed = Number.isFinite(me?.speed) && me.speed > 0 ? me.speed : speedAvg.v;
+    const { early, now } = promptDistances(speed);
+    const text = instruction(nav.next, lang, plan.route.centre.name);
+    if (!said.now && nav.toNextM <= now) {
+      voice.say(text);
+      said.early = true;
+      said.now = true;
+    } else if (!said.early && (nav.toNextM <= early || st === -1)) {
+      voice.say(`${spokenDistance(nav.toNextM, lang)}, ${text}`);
+      said.early = true;
     }
-  }, [nav, voice, lang, plan]);
+    lastSpoken.current = said;
+  }, [nav, voice, lang, plan, me, speedAvg]);
+
+  // While navigating, draw only the road ahead and, when you are clearly on
+  // the route, sit the dot on it instead of wandering into buildings.
+  const navRoute = useMemo(() => (nav?.ahead && plan?.route ? { ...plan.route, coords: nav.ahead } : null), [nav, plan]);
+  const shownMe = useMemo(() => {
+    if (!me || !nav?.snapped) return me;
+    const snapWithin = Math.max(20, Math.min(35, (me.accuracy ?? 15) + 10));
+    return nav.offRouteM <= snapWithin ? { ...me, lat: nav.snapped.lat, lng: nav.snapped.lng } : me;
+  }, [me, nav]);
 
   // While driving, re-check the route against the live flood reports.
-  const floodAhead = useMemo(() => mode === 'nav' && Boolean(plan?.route) && floodedCellsOnRoute(plan.route.coords, floodedCells).length > 0, [mode, plan, floodedCells]);
+  const floodAhead = useMemo(() => mode === 'nav' && Boolean(plan?.route) && floodedCellsOnRoute(nav?.ahead ?? plan.route.coords, floodedCells).length > 0, [mode, plan, nav, floodedCells]);
 
   // Like Waze: reroute by itself when a flood is reported on the route ahead
   // or when you leave the route, at most every 20 seconds.
@@ -409,15 +438,20 @@ export default function MapPage({ alerts, active = true }) {
     planRef.current = planRoute;
   }, [planRoute]);
   const lastReroute = useRef(0);
+  const offSince = useRef(0);
   useEffect(() => {
     if (mode !== 'nav' || !nav) return;
-    const off = Number.isFinite(nav.offRouteM) && nav.offRouteM > 70;
-    if (!(floodAhead || off)) return;
     const now = Date.now();
-    if (now - lastReroute.current < 20000) return;
+    // Off the line by more than 40 m (plus GPS error) for 4 seconds.
+    const limit = 40 + Math.min(30, me?.accuracy ?? 0);
+    if (Number.isFinite(nav.offRouteM) && nav.offRouteM > limit) offSince.current ||= now;
+    else offSince.current = 0;
+    const off = offSince.current && now - offSince.current > 4000;
+    if (!(floodAhead || off)) return;
+    if (now - lastReroute.current < 12000) return;
     lastReroute.current = now;
     planRef.current({ keepNav: true });
-  }, [mode, nav, floodAhead]);
+  }, [mode, nav, floodAhead, me]);
 
   const openReport = (id) => {
     const r = reports.find((x) => x.id === id);
@@ -641,9 +675,9 @@ export default function MapPage({ alerts, active = true }) {
         districtById={districtById}
         reports={reports}
         centres={centres}
-        me={me}
+        me={shownMe}
         heading={Number.isFinite(compass.heading) ? compass.heading : me?.heading}
-        route={mode !== 'browse' ? plan?.route : null}
+        route={mode === 'nav' && nav?.ahead ? navRoute : mode !== 'browse' ? plan?.route : null}
         alternatives={mode === 'preview' ? plan?.alternatives ?? [] : []}
         selectedCentreId={selectedId || mode !== 'browse' ? selected?.id : null}
         camera={camera}
