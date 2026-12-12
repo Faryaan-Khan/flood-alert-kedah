@@ -9,6 +9,7 @@ import { chooseSafeRoute, floodedCellsOnRoute } from '@shared/routing.js';
 import { dispatcherUrl } from '../firebase.js';
 import MapView from '../map/MapView.jsx';
 import { LEVEL_COLOR, SEV_COLOR } from '../map/colors.js';
+import { familySvg } from '../map/glyph.js';
 import Sheet from '../components/Sheet.jsx';
 import Icon from '../components/Icon.jsx';
 import { arrivalTime, fetchRoutesWithSteps, formatDistance, formatDuration, instruction, maneuverIcon, progress } from '../lib/directions.js';
@@ -88,12 +89,7 @@ function LayersPanel({ onClose, t }) {
           </span>
         </li>
         <li>
-          <span className="swatch pin">
-            <svg width="13" height="13" viewBox="-10 -10 20 20" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-              <path d="M-7-5V6M-7 2.5H7V6M7 2.5V-.5Q7-2.5 5-2.5H-1.5V2.5" />
-              <circle cx="-4.2" cy="-.6" r="1.9" fill="currentColor" stroke="none" />
-            </svg>
-          </span>
+          <span className="swatch pin" dangerouslySetInnerHTML={{ __html: familySvg(13, 2.4) }} />
           {t('legend_centre')}
         </li>
         <li><span className="swatch me" />{t('legend_you')}</li>
@@ -333,7 +329,7 @@ export default function MapPage({ alerts, active = true }) {
             {ranked.filter((c) => c.id !== selected.id).slice(0, 4).map((c) => (
               <li key={c.id}>
                 <button className="list-row" onClick={() => (setSelectedId(c.id), setCamera({ center: c, zoom: 14 }))}>
-                  <span className={`list-icon ${isOpen(c) ? 'ok' : 'muted'}`}><Icon name="home" size={18} /></span>
+                  <span className={`list-icon ${isOpen(c) ? 'ok' : 'muted'}`} dangerouslySetInnerHTML={{ __html: familySvg(18, 2) }} />
                   <span className="list-main">
                     <strong>{c.name}</strong>
                     <span>{t('kmAway', { km: c.distanceKm.toFixed(1) })} · {t('capacity', { n: c.capacity })}{!isOpen(c) ? ` · ${t(`centre_${c.status}`)}` : ''}</span>

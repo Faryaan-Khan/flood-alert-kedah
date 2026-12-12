@@ -4,6 +4,7 @@ import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import { bounds } from '@shared/geohash.js';
 import { themedStyle } from './style.js';
+import { drawFamily, familySvg } from './glyph.js';
 import { KEDAH, LEVEL_COLOR, SEV_COLOR } from './colors.js';
 
 // Served from our own origin so the Content-Security-Policy can stay strict
@@ -63,33 +64,6 @@ const CENTRE_GREEN = { light: '#0f9d58', dark: '#2fbf71' };
 const CENTRE_TEXT = { light: '#0b7a43', dark: '#7fe0a8' };
 const CLOSED_GREY = { light: '#8e8e93', dark: '#636366' };
 
-function bedGlyph(ctx, cx, cy, s) {
-  ctx.save();
-  ctx.translate(cx, cy);
-  ctx.scale(s, s);
-  ctx.strokeStyle = '#fff';
-  ctx.fillStyle = '#fff';
-  ctx.lineWidth = 1.9;
-  ctx.lineCap = 'round';
-  ctx.lineJoin = 'round';
-  ctx.beginPath();
-  ctx.moveTo(-7, -5);
-  ctx.lineTo(-7, 6);
-  ctx.moveTo(-7, 2.5);
-  ctx.lineTo(7, 2.5);
-  ctx.lineTo(7, 6);
-  ctx.moveTo(7, 2.5);
-  ctx.lineTo(7, -0.5);
-  ctx.quadraticCurveTo(7, -2.5, 5, -2.5);
-  ctx.lineTo(-1.5, -2.5);
-  ctx.lineTo(-1.5, 2.5);
-  ctx.stroke();
-  ctx.beginPath();
-  ctx.arc(-4.2, -0.6, 1.9, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.restore();
-}
-
 function badgeImage(fill, ring) {
   const r = 2; // device pixel ratio for crisp icons
   const size = 30 * r;
@@ -108,7 +82,7 @@ function badgeImage(fill, ring) {
   ctx.arc(size / 2, size / 2, 10 * r, 0, Math.PI * 2);
   ctx.fillStyle = fill;
   ctx.fill();
-  bedGlyph(ctx, size / 2, size / 2 + 0.5 * r, 0.82 * r);
+  drawFamily(ctx, size / 2, size / 2, 14.5 * r, 2.3);
   return { width: size, height: size, data: ctx.getImageData(0, 0, size, size).data };
 }
 
@@ -141,7 +115,9 @@ function addOverlays(map, theme) {
   });
   // Outline contrasts with the map: black on the day map, white on the night map.
   const ring = theme === 'dark' ? '#ffffff' : '#0b0d12';
-  for (const [name, fill] of [['centre-open', CENTRE_GREEN[theme]], ['centre-closed', CLOSED_GREY[theme]]]) {
+  // Images are named per theme: a style swap can keep old images around, and
+  // the day badge (black ring) must never show on the night map.
+  for (const [name, fill] of [[`centre-open-${theme}`, CENTRE_GREEN[theme]], [`centre-closed-${theme}`, CLOSED_GREY[theme]]]) {
     if (!map.hasImage(name)) map.addImage(name, badgeImage(fill, ring), { pixelRatio: 2 });
   }
   map.addLayer({
@@ -149,7 +125,7 @@ function addOverlays(map, theme) {
     type: 'symbol',
     source: 'centres',
     layout: {
-      'icon-image': ['case', ['get', 'closed'], 'centre-closed', 'centre-open'],
+      'icon-image': ['case', ['get', 'closed'], `centre-closed-${theme}`, `centre-open-${theme}`],
       'icon-size': ['interpolate', ['linear'], ['zoom'], 8, 0.62, 13, 1],
       'icon-allow-overlap': true,
       'symbol-sort-key': ['case', ['get', 'closed'], 1, 0],
@@ -176,7 +152,6 @@ function el(className, html = '') {
   return d;
 }
 
-const BED = '<svg width="20" height="20" viewBox="-10 -10 20 20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M-7-5V6M-7 2.5H7V6M7 2.5V-.5Q7-2.5 5-2.5H-1.5V2.5"/><circle cx="-4.2" cy="-.6" r="1.9" fill="currentColor" stroke="none"/></svg>';
 
 /**
  * The interactive map. Imperative MapLibre underneath; React only passes data
@@ -293,7 +268,7 @@ export default function MapView({
     let raf;
     const start = performance.now();
     // Softer on the night map, where the same opacity reads much heavier.
-    const [low, amp] = theme === 'dark' ? [0.1, 0.08] : [0.13, 0.1];
+    const [low, amp] = theme === 'dark' ? [0.08, 0.2] : [0.1, 0.22];
     let last = -1;
     const loop = (t) => {
       const k = (Math.sin(((t - start) / 1600) * Math.PI) + 1) / 2;
@@ -323,7 +298,7 @@ export default function MapView({
     }
     if (sel && !markers.current.selected) {
       const closed = sel.status === 'full' || sel.status === 'closed';
-      const node = el(`centre-sel${closed ? ' closed' : ''}`, `<span class="pin-drop">${BED}</span><span class="centre-label"></span>`);
+      const node = el(`centre-sel${closed ? ' closed' : ''}`, `<span class="pin-drop">${familySvg(20, 2.1)}</span><span class="centre-label"></span>`);
       node.querySelector('.centre-label').textContent = sel.name;
       node.setAttribute('aria-label', sel.name + (sel.sample ? ` (${sampleLabel})` : ''));
       const m = new maplibregl.Marker({ element: node, anchor: 'bottom' }).setLngLat([sel.lng, sel.lat]).addTo(map);
