@@ -4,7 +4,7 @@ import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import { bounds } from '@shared/geohash.js';
 import { themedStyle } from './style.js';
-import { KEDAH, SEV_COLOR } from './colors.js';
+import { KEDAH, LEVEL_COLOR, SEV_COLOR } from './colors.js';
 
 // Served from our own origin so the Content-Security-Policy can stay strict
 // (worker-src 'self'), instead of the blob: worker MapLibre would create.
@@ -126,16 +126,16 @@ function addOverlays(map, theme) {
   map.addLayer({ id: 'alts-line', type: 'line', source: 'alts', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': c.alt, 'line-width': 5.5 } }, before);
   map.addLayer({ id: 'route-casing', type: 'line', source: 'route', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': c.casing, 'line-width': 11 } }, before);
   map.addLayer({ id: 'route-line', type: 'line', source: 'route', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': c.main, 'line-width': 7 } }, before);
-  // Verified reports: a red dot with a soft lighter-red ring, the same glow as
-  // the "you" marker, so flooding pops out without a level colour code.
-  const reportRed = theme === 'dark' ? '#ff453a' : '#ff3b30';
-  map.addLayer({ id: 'report-halo', type: 'circle', source: 'reports', paint: { 'circle-color': reportRed, 'circle-radius': ['interpolate', ['linear'], ['zoom'], 8, 7, 15, 12.5], 'circle-opacity': theme === 'dark' ? 0.3 : 0.24 } });
+  // Verified reports: a dot coloured by water depth (red waist, orange knee,
+  // amber ankle) with a soft lighter ring of the same hue, like the "you" glow.
+  const lvl = ['match', ['get', 'level'], 'waist', LEVEL_COLOR.waist, 'knee', LEVEL_COLOR.knee, LEVEL_COLOR.ankle];
+  map.addLayer({ id: 'report-halo', type: 'circle', source: 'reports', paint: { 'circle-color': lvl, 'circle-radius': ['interpolate', ['linear'], ['zoom'], 8, 7, 15, 12.5], 'circle-opacity': theme === 'dark' ? 0.3 : 0.24 } });
   map.addLayer({
     id: 'report-dot',
     type: 'circle',
     source: 'reports',
     paint: {
-      'circle-color': reportRed,
+      'circle-color': lvl,
       'circle-radius': ['interpolate', ['linear'], ['zoom'], 8, 4, 15, 7],
       'circle-stroke-color': theme === 'dark' ? '#0b0e13' : '#ffffff',
       'circle-stroke-width': 1.5,
