@@ -2454,3 +2454,10 @@ table.bars .num {
   font-weight: 550;
   color: var(--text-2);
 }
+
+/* The phone sheet is a drag handle: don't start text selection on it. */
+.sheet:not(.docked) {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
