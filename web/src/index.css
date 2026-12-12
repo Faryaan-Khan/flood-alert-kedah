@@ -2461,3 +2461,8 @@ table.bars .num {
   user-select: none;
   -webkit-touch-callout: none;
 }
+.open-in-hint {
+  margin: 6px 0 0;
+  font-size: var(--fs-12);
+  color: var(--text-2);
+}

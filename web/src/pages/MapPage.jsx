@@ -508,6 +508,7 @@ export default function MapPage({ alerts, active = true }) {
               </a>
             ))}
           </div>
+          <p className="hint open-in-hint">{t('grabPickupHint')}</p>
         </div>
       );
     } else if (!me) {
@@ -563,6 +564,7 @@ export default function MapPage({ alerts, active = true }) {
               </a>
             ))}
           </div>
+          <p className="hint open-in-hint">{t('grabPickupHint')}</p>
         </div>
       );
       more = (
