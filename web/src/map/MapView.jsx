@@ -176,6 +176,7 @@ export default function MapView({
   onSelectAlert,
   onSelectReport,
   onUserGesture,
+  onMapTap,
   sampleLabel = '',
   failedText = 'Map unavailable',
 }) {
@@ -186,7 +187,7 @@ export default function MapView({
   const markers = useRef({ selected: null, me: null, bubbles: [] });
   const handlers = useRef({});
   useLayoutEffect(() => {
-    handlers.current = { onSelectCentre, onSelectAlert, onSelectReport, onUserGesture };
+    handlers.current = { onSelectCentre, onSelectAlert, onSelectReport, onUserGesture, onMapTap };
   });
 
   // Create the map once.
@@ -226,6 +227,12 @@ export default function MapView({
           map.on('mouseleave', l, () => (map.getCanvas().style.cursor = ''));
         }
         map.on('dragstart', () => handlers.current.onUserGesture?.());
+        // A tap on empty map (not a centre or the selected pin) lets go of the selection.
+        map.on('click', (e) => {
+          if (e.originalEvent?.target?.closest?.('.maplibregl-marker')) return;
+          if (map.getLayer('centres') && map.queryRenderedFeatures(e.point, { layers: ['centres'] }).length) return;
+          handlers.current.onMapTap?.();
+        });
       })
       .catch(() => !cancelled && setFailed(true));
     return () => {

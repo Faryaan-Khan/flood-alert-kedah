@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { NavLink, Route, Routes, useLocation } from 'react-router-dom';
 import { useAuth } from './auth.jsx';
 import { useI18n } from './i18n.jsx';
@@ -79,8 +79,53 @@ function TabBar({ user, isAdmin, alertCount, t }) {
         { to: '/dashboard', icon: 'chart', label: t('nav_dashboard'), desktopOnly: true },
       ]
     : [];
+  const navRef = useRef(null);
+  const blobRef = useRef(null);
+  const last = useRef(null);
+  const { pathname } = useLocation();
+  // The selected tab sits on a glass lens that glides to the next tab like a
+  // water drop: it stretches toward the target, squashes, then settles.
+  useLayoutEffect(() => {
+    const nav = navRef.current;
+    const blob = blobRef.current;
+    if (!nav || !blob) return undefined;
+    const place = (animate) => {
+      const a = nav.querySelector('a.active');
+      if (!a || !a.offsetWidth) {
+        blob.style.opacity = '0';
+        last.current = null;
+        return;
+      }
+      const to = { x: a.offsetLeft, w: a.offsetWidth };
+      const from = last.current;
+      blob.style.opacity = '1';
+      blob.style.width = `${to.w}px`;
+      blob.style.transform = `translateX(${to.x}px)`;
+      const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      if (animate && from && Math.abs(from.x - to.x) > 1 && !still) {
+        const dx = Math.abs(to.x - from.x);
+        const midW = (from.w + to.w) / 2 + dx * 0.5;
+        const midX = Math.min(from.x, to.x) + dx * 0.25;
+        blob.animate(
+          [
+            { transform: `translateX(${from.x}px) scale(1, 1)`, width: `${from.w}px` },
+            { transform: `translateX(${midX}px) scale(1, 0.82)`, width: `${midW}px`, offset: 0.42 },
+            { transform: `translateX(${to.x}px) scale(1.05, 0.95)`, width: `${to.w}px`, offset: 0.78 },
+            { transform: `translateX(${to.x}px) scale(1, 1)`, width: `${to.w}px` },
+          ],
+          { duration: 560, easing: 'cubic-bezier(.32,.72,0,1)' },
+        );
+      }
+      last.current = to;
+    };
+    place(true);
+    const ro = new ResizeObserver(() => place(false));
+    ro.observe(nav);
+    return () => ro.disconnect();
+  }, [pathname, user, isAdmin]);
   return (
-    <nav className="tabbar glass" aria-label={t('nav_main')}>
+    <nav ref={navRef} className="tabbar glass" aria-label={t('nav_main')}>
+      <span ref={blobRef} className="tab-blob" aria-hidden="true" />
       {[...tabs, ...adminTabs].map((tab) => (
         <NavLink key={tab.to} to={tab.to} end={tab.end} className={tab.desktopOnly ? 'desktop-only' : undefined}>
           <span className="tab-icon">

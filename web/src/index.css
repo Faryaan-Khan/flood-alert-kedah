@@ -407,10 +407,47 @@ html.theme-fade *::after {
 .tabbar a:active {
   transform: scale(0.94);
 }
+.tabbar a {
+  position: relative;
+  z-index: 1;
+}
 .tabbar a.active {
   color: var(--text);
-  background: var(--fill-strong);
   font-weight: 650;
+}
+/* Liquid-glass lens under the selected tab (moved by TabBar in App.jsx). */
+.tab-blob {
+  position: absolute;
+  z-index: 0;
+  top: 6px;
+  bottom: 6px;
+  left: 0;
+  width: 0;
+  opacity: 0;
+  border-radius: var(--r-pill);
+  pointer-events: none;
+  transform-origin: center;
+  background:
+    radial-gradient(120% 90% at 50% 0%, rgba(255, 255, 255, 0.85), rgba(255, 255, 255, 0) 60%),
+    rgba(0, 0, 0, 0.055);
+  box-shadow:
+    inset 0 1px 0.5px rgba(255, 255, 255, 0.95),
+    inset 0 -1px 1px rgba(0, 0, 0, 0.06),
+    inset 0 0 0 0.5px rgba(0, 0, 0, 0.05),
+    0 2px 8px rgba(0, 0, 0, 0.08);
+  backdrop-filter: blur(6px) saturate(190%);
+  -webkit-backdrop-filter: blur(6px) saturate(190%);
+  transition: opacity var(--t-med) var(--ease);
+}
+[data-theme='dark'] .tab-blob {
+  background:
+    radial-gradient(120% 90% at 50% 0%, rgba(255, 255, 255, 0.22), rgba(255, 255, 255, 0) 62%),
+    rgba(255, 255, 255, 0.1);
+  box-shadow:
+    inset 0 1px 0.5px rgba(255, 255, 255, 0.35),
+    inset 0 -1px 1px rgba(0, 0, 0, 0.3),
+    inset 0 0 0 0.5px rgba(255, 255, 255, 0.08),
+    0 2px 10px rgba(0, 0, 0, 0.35);
 }
 .tab-icon {
   position: relative;
@@ -1473,8 +1510,26 @@ html.theme-fade *::after {
   border-radius: 3px;
   background: var(--fill-strong);
 }
-.grabber-space {
-  height: 16px;
+.sheet-body {
+  display: grid;
+  grid-template-rows: 1fr;
+  transition: grid-template-rows var(--t-slow) var(--spring), opacity var(--t-med) var(--ease);
+}
+.sheet-body > div {
+  min-height: 0;
+  overflow: hidden;
+}
+/* Pulled all the way down: only the grabber strip stays, the map is clear. */
+.sheet.min {
+  padding-bottom: 0;
+  overflow: hidden;
+}
+.sheet.min .sheet-body {
+  grid-template-rows: 0fr;
+  opacity: 0;
+}
+.sheet.min .grabber {
+  padding: 10px 0 12px;
 }
 .sheet-more {
   display: grid;
@@ -2329,4 +2384,52 @@ table.bars .num {
   .large-title {
     font-size: 1.875rem;
   }
+}
+
+/* End navigation: a quiet, squared tonal button, not a shouting red pill. */
+.end-btn {
+  flex: none;
+  height: 44px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: 14px;
+  background: var(--neg-soft);
+  color: var(--neg);
+  font: inherit;
+  font-size: var(--fs-15, 15px);
+  font-weight: 650;
+  letter-spacing: -0.01em;
+  cursor: pointer;
+  transition: transform var(--t-fast) var(--ease), background-color var(--t-fast) var(--ease);
+}
+.end-btn:hover {
+  background: color-mix(in srgb, var(--neg) 20%, transparent);
+}
+.end-btn:active {
+  transform: scale(0.96);
+}
+
+/* Open-in chips wear each app's own colour so they read at a glance. */
+.app-chip.app-google {
+  background: #1a73e8;
+  color: #fff;
+}
+.app-chip.app-waze {
+  background: #33ccff;
+  color: #06283a;
+}
+.app-chip.app-grab {
+  background: #00b14f;
+  color: #fff;
+}
+.app-chip.app-apple {
+  background: #1d1d1f;
+  color: #fff;
+}
+[data-theme='dark'] .app-chip.app-apple {
+  background: #f5f5f7;
+  color: #1d1d1f;
+}
+.app-chip[class*='app-']:hover {
+  filter: brightness(1.06);
 }

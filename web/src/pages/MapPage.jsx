@@ -453,7 +453,7 @@ export default function MapPage({ alerts, active = true }) {
           <div className="open-in" aria-label={t('openIn')}>
             <span className="open-in-label">{t('openIn')}</span>
             {appLinks(selected).map((a) => (
-              <a key={a.id} className="app-chip" href={a.href} target={a.href.startsWith('http') ? '_blank' : undefined} rel="noreferrer">
+              <a key={a.id} className={`app-chip app-${a.id}`} href={a.href} target={a.href.startsWith('http') ? '_blank' : undefined} rel="noreferrer">
                 {a.label}
               </a>
             ))}
@@ -546,7 +546,7 @@ export default function MapPage({ alerts, active = true }) {
             <strong className="pos">{formatDuration(remainingS, lang)}</strong>
             <span>{formatDistance(nav?.remainingM ?? plan.route.distanceM)} · {t('arrive', { time: arrivalTime(remainingS, lang) })}</span>
           </div>
-          <button className="btn btn-danger-solid" onClick={endNav}>{t('endNav')}</button>
+          <button className="end-btn" onClick={endNav}>{t('endNav')}</button>
         </div>
         <div className={`safety ${floodAhead ? 'bad' : 'good'}`}>
           <Icon name={floodAhead ? 'warning' : 'shield'} size={17} />
@@ -583,7 +583,7 @@ export default function MapPage({ alerts, active = true }) {
         heading={Number.isFinite(compass.heading) ? compass.heading : me?.heading}
         route={mode !== 'browse' ? plan?.route : null}
         alternatives={mode === 'preview' ? plan?.alternatives ?? [] : []}
-        selectedCentreId={selected?.id}
+        selectedCentreId={selectedId || mode !== 'browse' ? selected?.id : null}
         camera={camera}
         padding={padding}
         navigating={mode === 'nav'}
@@ -591,6 +591,9 @@ export default function MapPage({ alerts, active = true }) {
           setSelectedId(id);
           setExpanded(false);
           if (mode !== 'nav') setMode('browse');
+        }}
+        onMapTap={() => {
+          if (mode === 'browse' && selectedId) setSelectedId(null);
         }}
         onSelectAlert={(id) => {
           const a = alerts.find((x) => x.id === id);
@@ -678,7 +681,7 @@ export default function MapPage({ alerts, active = true }) {
         </div>
       )}
 
-      <Sheet expanded={expanded} onExpandedChange={setExpanded} peek={peek} more={more} docked={desktop} label={t('nearestSafePlace')} expandLabel={t('expand')} collapseLabel={t('collapse')} />
+      <Sheet expanded={expanded} onExpandedChange={setExpanded} wake={`${selectedId ?? ''}|${mode}`} peek={peek} more={more} docked={desktop} label={t('nearestSafePlace')} expandLabel={t('expand')} collapseLabel={t('collapse')} />
     </div>
   );
 }

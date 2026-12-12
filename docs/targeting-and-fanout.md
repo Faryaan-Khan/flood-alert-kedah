@@ -37,3 +37,9 @@ Cell topics give street-level precision at topic cost. Per-device sending adds n
 ## Safe routing
 
 [`shared/routing.js`](../shared/routing.js) asks an OSRM routing server for up to three alternative driving routes to each of the two nearest open relief centres, walks each route in 50 m steps and rejects any route that enters a geohash-7 cell holding a verified flood report. The fastest clean route is drawn on the map. If every route is blocked, the least-flooded one is shown with a warning. The prototype uses the public OSRM demo server; production would run OSRM on Cloud Run.
+
+When every normal route crosses a flood, the web app also asks OSRM for detours through via points placed to either side of the flooded cells, and keeps the fastest clean one. During turn-by-turn navigation it reroutes on its own when a new verified report lands on the route ahead or the driver is more than about 70 m off the route.
+
+### Known limitation: no live traffic
+
+OSRM computes travel times from road speed profiles, not live traffic, so arrival times can be optimistic in jams. During navigation the app blends the routed time with the driver's measured speed, which corrects much of the error once the car is moving, but it cannot see congestion further ahead. A traffic-aware routing API (for example TomTom Routing, which has a free developer tier, or Google Routes) would give Waze-level arrival times and let the route choice avoid jams as well as floods. It is left out of the demo only because of cost and API-key handling at public scale; the routing call is isolated in `web/src/lib/directions.js`, so swapping providers does not touch the flood-avoidance logic. This is planned future work.
