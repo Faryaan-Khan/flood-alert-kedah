@@ -5,6 +5,9 @@ import { useAuth } from '../auth.jsx';
 import { useI18n } from '../i18n.jsx';
 import { useDistricts } from '../data.js';
 import { enablePush } from '../push.js';
+import { Link } from 'react-router-dom';
+import { useTheme } from '../theme.jsx';
+import Icon from '../components/Icon.jsx';
 
 function SignInForm() {
   const { signIn, signUp, signInWithGoogle } = useAuth();
@@ -32,46 +35,56 @@ function SignInForm() {
 
   return (
     <div className="page narrow">
-      <h1>{mode === 'signIn' ? t('acct_signIn') : t('acct_signUp')}</h1>
-      <form className="form" onSubmit={submit}>
-        {mode === 'signUp' && (
-          <>
-            <label htmlFor="name">{t('acct_name')}</label>
-            <input id="name" value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" />
-          </>
-        )}
-        <label htmlFor="email">{t('acct_email')}</label>
-        <input id="email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" required />
-        <label htmlFor="password">{t('acct_password')}</label>
-        <input
-          id="password"
-          type="password"
-          value={password}
-          onChange={(e) => setPassword(e.target.value)}
-          autoComplete={mode === 'signIn' ? 'current-password' : 'new-password'}
-          minLength={6}
-          required
-        />
-        <button className="btn btn-primary" disabled={busy}>
+      <header className="page-head">
+        <h1 className="large-title">{mode === 'signIn' ? t('acct_signIn') : t('acct_signUp')}</h1>
+        <p className="lead">{t('acct_lead')}</p>
+      </header>
+      <form className="form-stack" onSubmit={submit}>
+        <div className="group glass-card">
+          {mode === 'signUp' && (
+            <label className="field-row" htmlFor="name">
+              <span>{t('acct_name')}</span>
+              <input id="name" value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" />
+            </label>
+          )}
+          <label className="field-row" htmlFor="email">
+            <span>{t('acct_email')}</span>
+            <input id="email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" required />
+          </label>
+          <label className="field-row" htmlFor="password">
+            <span>{t('acct_password')}</span>
+            <input
+              id="password"
+              type="password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              autoComplete={mode === 'signIn' ? 'current-password' : 'new-password'}
+              minLength={6}
+              required
+            />
+          </label>
+        </div>
+        <button className="btn btn-primary btn-block btn-lg" disabled={busy}>
           {mode === 'signIn' ? t('acct_signIn') : t('acct_signUp')}
         </button>
         {!useEmulators && (
-          <button type="button" className="btn" onClick={() => signInWithGoogle().catch((e) => setError(e.code ?? e.message))}>
+          <button type="button" className="btn btn-tonal btn-block btn-lg" onClick={() => signInWithGoogle().catch((e) => setError(e.code ?? e.message))}>
             {t('acct_google')}
           </button>
         )}
-        <button type="button" className="link" onClick={() => setMode(mode === 'signIn' ? 'signUp' : 'signIn')}>
+        <button type="button" className="link-btn center" onClick={() => setMode(mode === 'signIn' ? 'signUp' : 'signIn')}>
           {mode === 'signIn' ? t('acct_noAccount') : t('acct_haveAccount')}
         </button>
-        {error && <p className="error">{t('error', { err: error })}</p>}
-        {useEmulators && <p className="muted small">Emulator demo accounts: run <code>npm run seed</code>.</p>}
+        {error && <p className="form-msg error">{t('error', { err: error })}</p>}
+        {useEmulators && <p className="hint center">Emulator demo accounts: run <code>npm run seed</code>.</p>}
       </form>
     </div>
   );
 }
 
 export default function AccountPage() {
-  const { user, profile, loading } = useAuth();
+  const { user, profile, loading, isAdmin, signOut } = useAuth();
+  const { pref, setPref } = useTheme();
   const { t, lang, setLang } = useI18n();
   const districts = useDistricts();
   const [district, setDistrict] = useState(null);
@@ -104,46 +117,116 @@ export default function AccountPage() {
     }
   };
 
+  const initials = (profile?.displayName || user.email || '?').trim().slice(0, 1).toUpperCase();
+
   return (
     <div className="page narrow">
-      <h1>{t('acct_title')}</h1>
-      <p>
-        <strong>{profile?.displayName}</strong> · {user.email}
-        <br />
-        <span className="muted small">
-          {t('acct_role')}: {profile?.role ?? '…'}
-        </span>
-      </p>
-      <div className="form">
-        <label htmlFor="my-district">{t('acct_myDistrict')}</label>
-        <select id="my-district" value={current} onChange={(e) => setDistrict(e.target.value)}>
-          <option value="" disabled>
-            —
-          </option>
-          {districts.map((d) => (
-            <option key={d.id} value={d.id}>
-              {d.name}
-            </option>
-          ))}
-        </select>
-        <label htmlFor="lang">{t('acct_language')}</label>
-        <select id="lang" value={lang} onChange={(e) => setLang(e.target.value)}>
-          <option value="en">English</option>
-          <option value="ms">Bahasa Melayu</option>
-        </select>
-        <button className="btn btn-primary" onClick={save} disabled={!current}>
-          {t('save')}
-        </button>
+      <header className="page-head">
+        <h1 className="large-title">{t('acct_title')}</h1>
+      </header>
 
-        <h2>{t('acct_push')}</h2>
+      <div className="profile glass-card">
+        <span className="avatar" aria-hidden="true">{initials}</span>
+        <span className="list-main">
+          <strong>{profile?.displayName}</strong>
+          <span>{user.email}</span>
+        </span>
+        <span className={`chip role-${profile?.role ?? 'resident'}`}>{profile?.role ?? '…'}</span>
+      </div>
+
+      <div className="eyebrow section-label">{t('acct_alerts')}</div>
+      <div className="group glass-card">
+        <label className="group-row" htmlFor="my-district">
+          <span className="list-icon"><Icon name="pin" size={17} /></span>
+          <span className="list-main">
+            <strong>{districtName || '—'}</strong>
+            <span>{t('acct_myDistrict')}</span>
+          </span>
+          <select id="my-district" className="row-select" value={current} onChange={(e) => setDistrict(e.target.value)} aria-label={t('acct_myDistrict')}>
+            <option value="" disabled>
+              —
+            </option>
+            {districts.map((d) => (
+              <option key={d.id} value={d.id}>
+                {d.name}
+              </option>
+            ))}
+          </select>
+          <Icon name="chevronDown" size={16} className="list-chevron" />
+        </label>
         {pushConfigured ? (
-          <button className="btn" onClick={push} disabled={!current}>
-            {t('acct_pushOn')}
+          <button className="group-row" onClick={push} disabled={!current}>
+            <span className="list-icon accent"><Icon name="bell" size={17} /></span>
+            <span className="list-main">
+              <strong>{t('acct_pushOn')}</strong>
+              <span>{t('acct_push')}</span>
+            </span>
+            <Icon name="chevronRight" size={16} className="list-chevron" />
           </button>
         ) : (
-          <p className="muted small">{t('acct_pushUnavailable')}</p>
+          <div className="group-row static">
+            <span className="list-icon"><Icon name="bell" size={17} /></span>
+            <span className="list-main">
+              <strong>{t('acct_push')}</strong>
+              <span>{t('acct_pushUnavailable')}</span>
+            </span>
+          </div>
         )}
-        {msg && <p className={msg.ok ? 'ok' : 'error'}>{msg.text}</p>}
+      </div>
+
+      <div className="eyebrow section-label">{t('acct_display')}</div>
+      <div className="group glass-card">
+        <div className="group-row static">
+          <span className="list-icon"><Icon name="globe" size={17} /></span>
+          <span className="list-main"><strong>{t('acct_language')}</strong></span>
+          <div className="segmented small" role="radiogroup" aria-label={t('acct_language')}>
+            {[['en', 'English'], ['ms', 'Bahasa Melayu']].map(([v, label]) => (
+              <button key={v} type="button" role="radio" aria-checked={lang === v} className={lang === v ? 'on' : ''} onClick={() => setLang(v)}>
+                {label}
+              </button>
+            ))}
+          </div>
+        </div>
+        <div className="group-row static">
+          <span className="list-icon"><Icon name="auto" size={17} /></span>
+          <span className="list-main"><strong>{t('appearance')}</strong></span>
+          <div className="segmented small" role="radiogroup" aria-label={t('appearance')}>
+            {['auto', 'light', 'dark'].map((v) => (
+              <button key={v} type="button" role="radio" aria-checked={pref === v} className={pref === v ? 'on' : ''} onClick={() => setPref(v)}>
+                {t(`appearance_${v}`)}
+              </button>
+            ))}
+          </div>
+        </div>
+      </div>
+      <button className="btn btn-primary btn-block" onClick={save} disabled={!current}>
+        {t('save')}
+      </button>
+      {msg && <p className={`form-msg ${msg.ok ? 'ok' : 'error'}`}>{msg.text}</p>}
+
+      {isAdmin && (
+        <>
+          <div className="eyebrow section-label">{t('acct_adminTools')}</div>
+          <div className="group glass-card">
+            <Link className="group-row" to="/admin">
+              <span className="list-icon"><Icon name="shield" size={17} /></span>
+              <span className="list-main"><strong>{t('nav_admin')}</strong><span>{t('admin_queue')}</span></span>
+              <Icon name="chevronRight" size={16} className="list-chevron" />
+            </Link>
+            <Link className="group-row" to="/dashboard">
+              <span className="list-icon"><Icon name="chart" size={17} /></span>
+              <span className="list-main"><strong>{t('nav_dashboard')}</strong><span>{t('dash_byDistrict')}</span></span>
+              <Icon name="chevronRight" size={16} className="list-chevron" />
+            </Link>
+          </div>
+        </>
+      )}
+
+      <div className="group glass-card spaced">
+        <button className="group-row danger" onClick={signOut}>
+          <span className="list-icon"><Icon name="signOut" size={17} /></span>
+          <span className="list-main"><strong>{t('signOut')}</strong></span>
+        </button>
       </div>
     </div>
   );

@@ -58,7 +58,7 @@ flowchart LR
 | Component | Service | Why |
 |---|---|---|
 | Web app | React 19 + Vite, served by Firebase Hosting | Static files on a global CDN; installable as a PWA |
-| Map | Leaflet + OpenStreetMap tiles | Free, no API key |
+| Map | MapLibre GL JS + OpenFreeMap vector tiles (OpenStreetMap data) | Free, no API key; vector tiles allow a night style, POI icons, 3D buildings and turn-by-turn |
 | Accounts | Firebase Authentication | Email/password and Google sign-in |
 | Database | Cloud Firestore | Real-time listeners push alerts to open apps; offline cache queues writes |
 | Access control | Firestore security rules | Roles and validation enforced on the server, not trusted to the client |

@@ -168,7 +168,7 @@ export default function AdminPage() {
   const reviewQueue = queue.filter((r) => r.confidence?.decision !== 'low');
   const lowQueue = queue.filter((r) => r.confidence?.decision === 'low');
 
-  if (!isAdmin) return <div className="page narrow"><p>{t('admin_only')}</p></div>;
+  if (!isAdmin) return <div className="page narrow"><div className="empty glass-card"><strong>{t('admin_only')}</strong></div></div>;
 
   const review = async (r, status) => {
     setBusy(r.id);
@@ -229,12 +229,12 @@ export default function AdminPage() {
           <div className="small">
             H {conf.components.h.toFixed(2)} · C {conf.components.c.toFixed(2)} · E {conf.components.e.toFixed(2)} · R {conf.components.r.toFixed(2)}
             {conf.detail?.stationBand ? ` · river: ${conf.detail.stationBand}` : ''}
-            {conf.flags?.length ? ` · ⚠ ${conf.flags.join(', ')}` : ''}
+            {conf.flags?.length ? ` · flags: ${conf.flags.join(', ')}` : ''}
           </div>
         ) : (
           <div className="small">
             {t('admin_corroborated', { n: c.corroborators })} · {t('admin_trust', { p: Math.round(c.trust * 100) })}
-            {c.verifiedNearby ? ' · ✓ verified nearby' : ''}
+            {c.verifiedNearby ? ' · verified nearby' : ''}
           </div>
         )}
         {r.note && <p>{r.note}</p>}
@@ -257,8 +257,10 @@ export default function AdminPage() {
   return (
     <div className="page admin-grid">
       <section>
-        <h1>{t('admin_queue')}</h1>
-        <p className="muted small">{t('admin_queueHelp')}</p>
+        <header className="page-head">
+          <h1 className="large-title">{t('admin_queue')}</h1>
+          <p className="lead">{t('admin_queueHelp')}</p>
+        </header>
         {pending.error && <p className="error">{t('error', { err: pending.error.message })}</p>}
         {!pending.loading && reviewQueue.length === 0 && <p className="muted">{t('admin_empty')}</p>}
         <ul className="card-list">
@@ -277,12 +279,14 @@ export default function AdminPage() {
       </section>
 
       <section>
-        <h2>{t('admin_publish')}</h2>
-        <AlertForm key={draftKey} districts={districts} draft={draft} />
+        <h2 className="section-title">{t('admin_publish')}</h2>
+        <div className="glass-card pad">
+          <AlertForm key={draftKey} districts={districts} draft={draft} />
+        </div>
 
         {awaiting.length > 0 && (
           <>
-            <h2>{t('admin_awaiting')}</h2>
+            <h2 className="section-title">{t('admin_awaiting')}</h2>
             <ul className="card-list">
               {awaiting.map((a) => (
                 <li key={a.id} className="card sev-border-evacuate">
@@ -303,7 +307,7 @@ export default function AdminPage() {
           </>
         )}
 
-        <h2>{t('activeAlerts')}</h2>
+        <h2 className="section-title">{t('activeAlerts')}</h2>
         {alerts.length === 0 && <p className="muted">{t('noAlerts')}</p>}
         <ul className="card-list">
           {alerts.map((a) => (

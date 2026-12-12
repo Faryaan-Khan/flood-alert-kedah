@@ -48,7 +48,7 @@ Priority uses MoSCoW (**M**ust, **S**hould, **C**ould, **W**on't this release). 
 
 | ID | Requirement | Priority | Acceptance criterion | Status |
 |---|---|---|---|---|
-| FR-23 | The map shall show verified reports (24 h), active alerts and relief centres. | M | Layers render on Leaflet + OpenStreetMap. | ✅ |
+| FR-23 | The map shall show verified reports (24 h), active alerts and relief centres. | M | Layers render on MapLibre GL + OpenFreeMap vector tiles. | ✅ |
 | FR-24 | The app shall list the nearest open relief centres from the user's location, with Google Maps / Waze links. | M | Three closest open centres listed; full/closed last. | ✅ |
 | FR-25 | The app shall suggest a route to the nearest open centre that avoids geohash-7 cells with verified flood reports. | S | Unit tests *safe routing*; warning shown if all routes are blocked. | ✅ |
 | FR-26 | Admins shall see a dashboard of reports per district and status and active alerts by severity. | S | Dashboard uses count queries. | ✅ |
