@@ -59,7 +59,7 @@ Banjir Alert Kedah turns residents into the sensor network. They report flooding
 ## Features
 
 **For the public (no account needed)**
-- Live map of verified flood reports, active alerts by district and relief centres (Leaflet + OpenStreetMap)
+- Live map of verified flood reports, active alerts by district and relief centres (MapLibre GL vector map with a night style after sunset)
 - Nearest open relief centre from your location, with one-tap Google Maps and Waze directions
 - English and Bahasa Melayu; installable as an app (PWA)
 
@@ -265,7 +265,7 @@ Group project for CDE2333 Cloud Computing, School of Computing and Informatics, 
 | **Hammad Hassan** ([@imhammad](https://github.com/imhammad)) | Team member |
 | **Maria Saibaa** | Team member |
 
-Map data © OpenStreetMap contributors.
+Map data © OpenStreetMap contributors. Vector tiles by [OpenFreeMap](https://openfreemap.org).
 
 ## Licence
 
