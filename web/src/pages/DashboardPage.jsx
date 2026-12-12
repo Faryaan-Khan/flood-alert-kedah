@@ -6,7 +6,7 @@ import { useI18n } from '../i18n.jsx';
 import { useDistricts } from '../data.js';
 
 const STATUSES = ['pending', 'verified', 'rejected'];
-const STATUS_COLOR = { pending: '#f2b705', verified: '#2a9d8f', rejected: '#9aa5b1' };
+const STATUS_COLOR = { pending: '#f5b83d', verified: '#30b37b', rejected: '#8e959e' };
 
 // Aggregation (count) queries cost one read per 1,000 matching index entries,
 // so the dashboard stays cheap even with many reports.
@@ -47,7 +47,7 @@ export default function DashboardPage({ alerts }) {
     if (isAdmin) refresh();
   }, [isAdmin, refresh]);
 
-  if (!isAdmin) return <div className="page narrow"><p>{t('admin_only')}</p></div>;
+  if (!isAdmin) return <div className="page narrow"><div className="empty glass-card"><strong>{t('admin_only')}</strong></div></div>;
 
   const rows = districts
     .map((d) => ({ ...d, ...(counts?.[d.id] ?? { pending: 0, verified: 0, rejected: 0 }) }))
@@ -59,15 +59,15 @@ export default function DashboardPage({ alerts }) {
 
   return (
     <div className="page">
-      <div className="row spread">
-        <h1>{t('dash_title')}</h1>
+      <header className="page-head row spread">
+        <h1 className="large-title">{t('dash_title')}</h1>
         <div className="row">
           {updated && <span className="muted small">{updated.toLocaleTimeString()}</span>}
-          <button className="btn btn-small" onClick={refresh}>
+          <button className="btn btn-tonal btn-small" onClick={refresh}>
             {t('dash_refresh')}
           </button>
         </div>
-      </div>
+      </header>
       {error && <p className="error">{t('error', { err: error.message })}</p>}
 
       <div className="stats">
@@ -91,7 +91,7 @@ export default function DashboardPage({ alerts }) {
         </div>
       </div>
 
-      <h2>{t('dash_byDistrict')}</h2>
+      <h2 className="section-title">{t('dash_byDistrict')}</h2>
       <div className="legend-row small">
         {STATUSES.map((s) => (
           <span key={s}>
@@ -99,6 +99,7 @@ export default function DashboardPage({ alerts }) {
           </span>
         ))}
       </div>
+      <div className="table-wrap glass-card">
       <table className="bars">
         <thead>
           <tr>
@@ -125,6 +126,7 @@ export default function DashboardPage({ alerts }) {
           ))}
         </tbody>
       </table>
+      </div>
     </div>
   );
 }

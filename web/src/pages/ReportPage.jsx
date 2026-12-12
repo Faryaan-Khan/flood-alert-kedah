@@ -9,6 +9,7 @@ import { guessDistrict } from '@shared/geo.js';
 import { compressPhoto } from '../lib/image.js';
 import { extractApp1 } from '@shared/exif.js';
 import { callDispatcher } from '../push.js';
+import Icon from '../components/Icon.jsx';
 
 const LEVELS = ['ankle', 'knee', 'waist'];
 
@@ -32,10 +33,15 @@ export default function ReportPage() {
   if (!user) {
     return (
       <div className="page narrow">
-        <h1>{t('report_title')}</h1>
-        <p>
-          <Link to="/account">{t('report_signIn')}</Link>
-        </p>
+        <header className="page-head">
+          <h1 className="large-title">{t('report_title')}</h1>
+          <p className="lead">{t('report_lead')}</p>
+        </header>
+        <div className="empty glass-card">
+          <span className="empty-icon"><Icon name="user" size={24} /></span>
+          <strong>{t('report_signIn')}</strong>
+          <Link className="btn btn-primary" to="/account">{t('nav_signIn')}</Link>
+        </div>
       </div>
     );
   }
@@ -113,67 +119,91 @@ export default function ReportPage() {
     }
   };
 
+  const districtName = districts.find((d) => d.id === district)?.name;
+
   return (
     <div className="page narrow">
-      <h1>{t('report_title')}</h1>
-      <p className="muted">{t('report_intro')}</p>
+      <header className="page-head">
+        <h1 className="large-title">{t('report_title')}</h1>
+        <p className="lead">{t('report_lead')}</p>
+      </header>
 
-      <form onSubmit={submit} className="form">
-        <label>{t('report_location')}</label>
-        <div className="row">
-          <button type="button" className="btn" onClick={capture} disabled={gpsState === 'locating'}>
-            {gpsState === 'locating' ? t('locating') : t('report_useGps')}
+      <form onSubmit={submit} className="form-stack">
+        <fieldset className="field">
+          <legend className="eyebrow">{t('report_level')}</legend>
+          <div className="level-picker" role="radiogroup" aria-label={t('report_level')}>
+            {LEVELS.map((l) => (
+              <button
+                type="button"
+                key={l}
+                role="radio"
+                aria-checked={level === l}
+                className={`level level-${l}${level === l ? ' selected' : ''}`}
+                onClick={() => setLevel(l)}
+              >
+                <span className="level-glyph" aria-hidden="true">
+                  <span className="water" />
+                </span>
+                <span className="level-name">{t(`level_${l}`)}</span>
+                <span className="level-depth">{t(`depth_${l}`)}</span>
+              </button>
+            ))}
+          </div>
+        </fieldset>
+
+        <div className="group glass-card">
+          <button type="button" className="group-row" onClick={capture} disabled={gpsState === 'locating'}>
+            <span className={`list-icon ${pos ? 'accent' : ''}`}><Icon name="locate" size={17} /></span>
+            <span className="list-main">
+              <strong>{pos ? t('report_gpsHere') : gpsState === 'locating' ? t('locating') : t('report_useGps')}</strong>
+              <span>{pos ? t('report_gpsOk', { m: pos.accuracy }) : t('report_location')}</span>
+            </span>
+            {pos ? <Icon name="check" size={18} className="ok" /> : <Icon name="chevronRight" size={16} className="list-chevron" />}
           </button>
-          {pos && <span className="ok">{t('report_gpsOk', { m: pos.accuracy })}</span>}
+          <label className="group-row" htmlFor="district">
+            <span className="list-icon"><Icon name="pin" size={17} /></span>
+            <span className="list-main">
+              <strong>{districtName ?? t('report_district')}</strong>
+              <span>{t('report_district')}</span>
+            </span>
+            <select id="district" className="row-select" value={district} onChange={(e) => setDistrict(e.target.value)} required aria-label={t('report_district')}>
+              <option value="" disabled>
+                —
+              </option>
+              {districts.map((d) => (
+                <option key={d.id} value={d.id}>
+                  {d.name}
+                </option>
+              ))}
+            </select>
+            <Icon name="chevronDown" size={16} className="list-chevron" />
+          </label>
+          <label className="group-row" htmlFor="photo">
+            <span className="list-icon"><Icon name="camera" size={17} /></span>
+            <span className="list-main">
+              <strong>{photo ? t('report_photoAdded') : t('report_photo')}</strong>
+              <span>{t('report_photoHint')}</span>
+            </span>
+            {photo ? <img className="thumb" src={photo.preview} alt="" /> : <Icon name="chevronRight" size={16} className="list-chevron" />}
+            <input id="photo" className="visually-hidden" type="file" accept="image/*" capture="environment" onChange={onPhoto} />
+          </label>
+          <label className="group-row top" htmlFor="note">
+            <span className="list-icon"><Icon name="note" size={17} /></span>
+            <textarea id="note" rows={2} maxLength={500} placeholder={t('report_notePh')} value={note} onChange={(e) => setNote(e.target.value)} aria-label={t('report_note')} />
+          </label>
         </div>
-        {gpsState === 'denied' && <p className="error">{t('locationDenied')}</p>}
+        {gpsState === 'denied' && <p className="form-msg error">{t('locationDenied')}</p>}
 
-        <label htmlFor="district">{t('report_district')}</label>
-        <select id="district" value={district} onChange={(e) => setDistrict(e.target.value)} required>
-          <option value="" disabled>
-            —
-          </option>
-          {districts.map((d) => (
-            <option key={d.id} value={d.id}>
-              {d.name}
-            </option>
-          ))}
-        </select>
-
-        <label>{t('report_level')}</label>
-        <div className="level-picker" role="radiogroup">
-          {LEVELS.map((l) => (
-            <button
-              type="button"
-              key={l}
-              role="radio"
-              aria-checked={level === l}
-              className={`level level-${l} ${level === l ? 'selected' : ''}`}
-              onClick={() => setLevel(l)}
-            >
-              <span className="level-fig" aria-hidden="true">
-                <span className="water" />
-              </span>
-              {t(`level_${l}`)}
-            </button>
-          ))}
+        <div className="form-foot">
+          <button className="btn btn-primary btn-block btn-lg" type="submit" disabled={!level || !district || state.status === 'sending'}>
+            {state.status === 'sending' ? t('report_sending') : t('report_submit')}
+          </button>
+          <p className="hint center">{t('report_offlineHint')}</p>
+          {state.status === 'sent' && <p className="form-msg ok">{t('report_sent')}</p>}
+          {state.status === 'auto' && <p className="form-msg ok">{t('report_auto')}</p>}
+          {state.status === 'queued' && <p className="form-msg warn">{t('report_queued')}</p>}
+          {state.status === 'error' && <p className="form-msg error">{t('error', { err: state.message })}</p>}
         </div>
-
-        <label htmlFor="photo">{t('report_photo')}</label>
-        <input id="photo" type="file" accept="image/*" capture="environment" onChange={onPhoto} />
-        {photo && <img className="photo-preview" src={photo.preview} alt="" />}
-
-        <label htmlFor="note">{t('report_note')}</label>
-        <textarea id="note" rows={3} maxLength={500} placeholder={t('report_notePh')} value={note} onChange={(e) => setNote(e.target.value)} />
-
-        <button className="btn btn-primary" type="submit" disabled={!level || !district || state.status === 'sending'}>
-          {state.status === 'sending' ? t('report_sending') : t('report_submit')}
-        </button>
-
-        {state.status === 'sent' && <p className="ok">{t('report_sent')}</p>}
-        {state.status === 'auto' && <p className="ok">{t('report_auto')}</p>}
-        {state.status === 'queued' && <p className="warn">{t('report_queued')}</p>}
-        {state.status === 'error' && <p className="error">{t('error', { err: state.message })}</p>}
       </form>
     </div>
   );
