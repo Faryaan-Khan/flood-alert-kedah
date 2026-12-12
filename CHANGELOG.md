@@ -13,6 +13,11 @@ Full redesign of the web app ("Tide"). Data flows, security rules and the `share
 - Day/night button in the top bar: the sun morphs into a crescent moon. Auto is light by day and dark after sunset in Kedah; the button or the Light/Dark setting (Profile page, map layers panel) overrides it for the rest of the visit.
 - Alerts page listing active alerts, most urgent first, with *Show on map*.
 - Relief centres drawn like map places, with a dropped pin for the selected centre.
+- Compass beam on the "you" dot showing which way the phone points (asks for motion access on iPhone).
+- Waze-style navigation: after Start the camera tilts behind you and turns with your heading; driving only, fastest route that avoids flooded roads, with automatic detours and rerouting when a flood appears ahead or you leave the route.
+- Arrival time adapts to your real driving speed during navigation (the routing service has no live traffic data).
+- Open the route in Google Maps, Waze, Grab, or Apple Maps (iPhone and iPad).
+- Map key shows alert zones by severity (Evacuate, Warning, Advisory) and reports by depth.
 
 ### Changed
 - New design system: Inter typeface (self-hosted), glass surfaces, floating tab bar, bottom sheet on phones and side panel on desktop, spring motion that respects *reduce motion*.

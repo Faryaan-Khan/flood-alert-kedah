@@ -591,6 +591,34 @@ html.theme-fade *::after {
   font-size: var(--fs-15);
   letter-spacing: -0.02em;
 }
+.open-in {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 12px;
+}
+.open-in-label {
+  font-size: var(--fs-13);
+  color: var(--text-2);
+  margin-right: 2px;
+}
+.app-chip {
+  height: 32px;
+  padding: 0 12px;
+  display: inline-flex;
+  align-items: center;
+  border-radius: var(--r-pill);
+  background: var(--fill);
+  color: var(--text);
+  font-size: var(--fs-13);
+  font-weight: 600;
+  text-decoration: none;
+  transition: transform var(--t-fast) var(--ease), background-color var(--t-fast) var(--ease);
+}
+.app-chip:active {
+  transform: scale(0.96);
+}
 .btn-row {
   display: flex;
   gap: 8px;
@@ -1736,13 +1764,17 @@ html.theme-fade *::after {
   position: absolute;
   left: 50%;
   bottom: 50%;
-  width: 46px;
-  height: 46px;
-  margin-left: -23px;
+  width: 84px;
+  height: 64px;
+  margin-left: -42px;
   transform-origin: 50% 100%;
   transform: rotate(var(--heading, 0deg));
-  background: radial-gradient(circle at 50% 100%, color-mix(in srgb, var(--accent) 45%, transparent), transparent 70%);
-  clip-path: polygon(50% 100%, 18% 0, 82% 0);
+  /* Torch: a soft cone that fades out with distance, like Apple Maps. */
+  background: radial-gradient(ellipse 60% 100% at 50% 100%, color-mix(in srgb, var(--accent) 55%, transparent), color-mix(in srgb, var(--accent) 18%, transparent) 55%, transparent 100%);
+  clip-path: polygon(50% 100%, 6% 0, 94% 0);
+  -webkit-mask-image: radial-gradient(ellipse 70% 100% at 50% 100%, #000 45%, transparent 100%);
+  mask-image: radial-gradient(ellipse 70% 100% at 50% 100%, #000 45%, transparent 100%);
+  pointer-events: none;
 }
 .me-marker.has-heading .me-heading {
   display: block;

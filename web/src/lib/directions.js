@@ -4,9 +4,12 @@
 // fields, so the flood-avoidance decision itself is unchanged.
 import { OSRM_DEMO } from '@shared/routing.js';
 import { haversineKm } from '@shared/geo.js';
+import { bounds } from '@shared/geohash.js';
 
-export async function fetchRoutesWithSteps(from, centre, { base = OSRM_DEMO, signal } = {}) {
-  const url = `${base}/route/v1/driving/${from.lng},${from.lat};${centre.lng},${centre.lat}?alternatives=3&overview=full&geometries=geojson&steps=true`;
+export async function fetchRoutesWithSteps(from, centre, { base = OSRM_DEMO, signal, via = null } = {}) {
+  const pts = [from, ...(via ? [via] : []), centre].map((p) => `${p.lng},${p.lat}`).join(';');
+  // OSRM only returns alternatives for two-point routes.
+  const url = `${base}/route/v1/driving/${pts}?alternatives=${via ? 'false' : '3'}&overview=full&geometries=geojson&steps=true`;
   const res = await fetch(url, { signal });
   if (!res.ok) throw new Error(`Routing failed: ${res.status}`);
   const json = await res.json();
@@ -27,6 +30,33 @@ export async function fetchRoutesWithSteps(from, centre, { base = OSRM_DEMO, sig
       })),
     ),
   }));
+}
+
+/**
+ * When every normal route crosses a reported flood, ask for detours: routes
+ * forced through a point beside the flooded stretch, on either side, at two
+ * distances. The safe-routing rule then picks the fastest one that is dry.
+ */
+export async function fetchFloodDetours(from, centre, floodedOnRoute, opts = {}) {
+  if (!floodedOnRoute.length) return [];
+  const cs = floodedOnRoute.map((c) => {
+    const b = bounds(c);
+    return { lat: (b.north + b.south) / 2, lng: (b.east + b.west) / 2 };
+  });
+  const mid = { lat: cs.reduce((a, p) => a + p.lat, 0) / cs.length, lng: cs.reduce((a, p) => a + p.lng, 0) / cs.length };
+  const kx = 111.32 * Math.cos((mid.lat * Math.PI) / 180);
+  const ky = 110.574;
+  // Unit vector across the direction of travel, in km.
+  const dx = (centre.lng - from.lng) * kx;
+  const dy = (centre.lat - from.lat) * ky;
+  const len = Math.hypot(dx, dy) || 1;
+  const px = -dy / len;
+  const py = dx / len;
+  const spread = Math.max(0.6, Math.min(2.5, haversineKm(from, centre) * 0.15));
+  const offsets = [spread, -spread, spread * 2, -spread * 2];
+  const vias = offsets.map((k) => ({ lng: mid.lng + (px * k) / kx, lat: mid.lat + (py * k) / ky }));
+  const results = await Promise.all(vias.map((via) => fetchRoutesWithSteps(from, centre, { ...opts, via }).catch(() => [])));
+  return results.flat();
 }
 
 const WORDS = {

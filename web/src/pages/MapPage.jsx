@@ -12,7 +12,8 @@ import { LEVEL_COLOR, SEV_COLOR } from '../map/colors.js';
 import { familySvg } from '../map/glyph.js';
 import Sheet from '../components/Sheet.jsx';
 import Icon from '../components/Icon.jsx';
-import { arrivalTime, fetchRoutesWithSteps, formatDistance, formatDuration, instruction, maneuverIcon, progress } from '../lib/directions.js';
+import { useCompass } from '../lib/compass.js';
+import { arrivalTime, fetchFloodDetours, fetchRoutesWithSteps, formatDistance, formatDuration, instruction, maneuverIcon, progress } from '../lib/directions.js';
 
 const SEV_RANK = { evacuate: 3, warning: 2, advisory: 1 };
 const isOpen = (c) => c.status !== 'full' && c.status !== 'closed';
@@ -48,6 +49,20 @@ function useVoice(lang) {
 
 function SeverityChip({ severity, t }) {
   return <span className={`chip sev-${severity}`}>{t(`severity_${severity}`)}</span>;
+}
+
+// Hand-off to other navigation apps. Grab opens its booking screen with the
+// centre as drop-off; Apple Maps is offered on iPhone and iPad only.
+function appLinks(c) {
+  const base = directionsLinks(c);
+  const ios = /iPhone|iPad|iPod/.test(navigator.userAgent);
+  const name = encodeURIComponent(c.name ?? '');
+  return [
+    { id: 'google', label: 'Google Maps', href: base.google },
+    { id: 'waze', label: 'Waze', href: base.waze },
+    ...(ios ? [{ id: 'apple', label: 'Apple Maps', href: `https://maps.apple.com/?daddr=${c.lat},${c.lng}&dirflg=d` }] : []),
+    { id: 'grab', label: 'Grab', href: `grab://open?screenType=BOOKING&dropOffLatitude=${c.lat}&dropOffLongitude=${c.lng}&dropOffAddress=${name}` },
+  ];
 }
 
 // Browsers only show the "Allow location?" prompt until someone says no; after
@@ -95,7 +110,17 @@ function LayersPanel({ onClose, t }) {
       <p className="hint">{t('appearance_autoHint')}</p>
       <div className="eyebrow">{t('legend')}</div>
       <ul className="legend-list">
-        <li><span className="swatch zone" style={{ '--c': SEV_COLOR.warning }} />{t('legend_zone')}</li>
+        <li className="legend-wide">
+          {t('legend_zone')}
+          <span className="legend-levels">
+            {['evacuate', 'warning', 'advisory'].map((s) => (
+              <span key={s}>
+                <span className="swatch zone" style={{ '--c': SEV_COLOR[s] }} />
+                {t(`severity_${s}`)}
+              </span>
+            ))}
+          </span>
+        </li>
         <li className="legend-wide">
           {t('legend_verified')}
           <span className="legend-levels">
@@ -143,6 +168,10 @@ export default function MapPage({ alerts, active = true }) {
   const watchId = useRef(null);
   const lastSpoken = useRef(-1);
   const voice = useVoice(lang);
+  const compass = useCompass();
+  // Your real driving speed, smoothed, so arrival times adapt to actual
+  // conditions (slow traffic, rain) the way Waze's do.
+  const [speedAvg, setSpeedAvg] = useState({ v: null, n: 0 });
 
   const districtById = useMemo(() => Object.fromEntries(districts.map((d) => [d.id, d])), [districts]);
   const floodedCells = useMemo(() => new Set(reports.map((r) => r.gh7 ?? encode(r.lat, r.lng, MAP_PRECISION))), [reports]);
@@ -176,7 +205,7 @@ export default function MapPage({ alerts, active = true }) {
     };
   }, [mode, desktop]);
   const padding = useMemo(() => {
-    if (desktop) return { top: 140, bottom: 60, left: 480, right: 180 };
+    if (desktop) return mode === 'nav' ? { top: 420, bottom: 60, left: 480, right: 180 } : { top: 140, bottom: 60, left: 480, right: 180 };
     // Extra room on top for the dropped pin, which stands above its point.
     let top = chrome.top + 64;
     let bottom = chrome.bottom + 32;
@@ -186,8 +215,11 @@ export default function MapPage({ alerts, active = true }) {
       top = Math.max(20, top + spare / 2);
       bottom = Math.max(20, bottom + spare / 2);
     }
+    // Driving: put you in the lower part of the screen so you see what is
+    // ahead, the way Waze and Google Maps do.
+    if (mode === 'nav') top += Math.max(0, (chrome.h - top - bottom) * 0.45);
     return { top, bottom, left: 40, right: 96 };
-  }, [desktop, chrome]);
+  }, [desktop, chrome, mode]);
 
   // Opening a push notification lands on /?alert=<id>: zoom to that alert.
   const focusAlertId = params.get('alert');
@@ -203,7 +235,11 @@ export default function MapPage({ alerts, active = true }) {
   const startWatch = useCallback(() => {
     if (watchId.current != null || !navigator.geolocation) return;
     watchId.current = navigator.geolocation.watchPosition(
-      (p) => setMe({ lat: p.coords.latitude, lng: p.coords.longitude, heading: p.coords.heading }),
+      (p) => {
+        setMe({ lat: p.coords.latitude, lng: p.coords.longitude, heading: p.coords.heading, speed: p.coords.speed });
+        const v = p.coords.speed;
+        if (Number.isFinite(v) && v >= 0) setSpeedAvg((a) => ({ v: a.v == null ? v : a.v * 0.92 + v * 0.08, n: a.n + 1 }));
+      },
       (err) => {
         if (err.code !== 1) return; // keep watching through brief signal loss
         navigator.geolocation.clearWatch(watchId.current);
@@ -221,7 +257,7 @@ export default function MapPage({ alerts, active = true }) {
       // This call is what makes the phone show its "Allow location?" prompt.
       navigator.geolocation.getCurrentPosition(
         (p) => {
-          const here = { lat: p.coords.latitude, lng: p.coords.longitude, heading: p.coords.heading };
+          const here = { lat: p.coords.latitude, lng: p.coords.longitude, heading: p.coords.heading, speed: p.coords.speed };
           setMe(here);
           setLocState('ok');
           startWatch();
@@ -264,15 +300,26 @@ export default function MapPage({ alerts, active = true }) {
 
   // Plan routes to the selected centre (and the next nearest open one), then
   // let the shared safe-routing rule pick the best that avoids flooded cells.
-  const planRoute = useCallback(async () => {
+  const planRoute = useCallback(async (opts = {}) => {
+    const keepNav = opts.keepNav === true;
     if (!me || !selected) return;
-    setPlan({ loading: true });
-    setMode('preview');
+    if (!keepNav) {
+      setPlan({ loading: true });
+      setMode('preview');
+    }
     try {
       const targets = [selected, ...ranked.filter((c) => c.id !== selected.id && isOpen(c)).slice(0, 1)];
       const candidates = (await Promise.all(targets.map((c) => fetchRoutesWithSteps(me, c).catch(() => [])))).flat();
-      const best = chooseSafeRoute(candidates, floodedCells);
+      let best = chooseSafeRoute(candidates, floodedCells);
       if (!best) return setPlan({ error: true });
+      // Every route crosses a flood: look for a dry detour around it.
+      if (best.blocked) {
+        const detours = await fetchFloodDetours(me, best.route.centre, best.floodedCells);
+        if (detours.length) {
+          candidates.push(...detours);
+          best = chooseSafeRoute(candidates, floodedCells);
+        }
+      }
       const alternatives = candidates
         .filter((r) => r !== best.route && r.coords !== best.route.coords)
         .map((r) => ({ ...r, flooded: floodedCellsOnRoute(r.coords, floodedCells) }))
@@ -282,11 +329,18 @@ export default function MapPage({ alerts, active = true }) {
       const route = { ...best.route, bubbleNote: best.blocked ? t('route_caution') : t('route_safest') };
       setPlan({ route, alternatives, blocked: best.blocked, avoided: floodedCells.size });
       setSelectedId(route.centre.id);
-      setCamera({ fit: [[me.lng, me.lat], ...route.coords, ...alternatives.flatMap((a) => a.coords)] });
+      if (keepNav) {
+        // Rerouted while driving: stay in navigation and announce it.
+        lastSpoken.current = -1;
+        voice.say(t('rerouting'));
+        setCamera({ follow: true, duration: 600 });
+      } else {
+        setCamera({ fit: [[me.lng, me.lat], ...route.coords, ...alternatives.flatMap((a) => a.coords)] });
+      }
     } catch {
-      setPlan({ error: true });
+      if (!keepNav) setPlan({ error: true });
     }
-  }, [me, selected, ranked, floodedCells, t]);
+  }, [me, selected, ranked, floodedCells, t, voice]);
 
   const chooseAlternative = (alt) => {
     if (!plan?.route) return;
@@ -299,6 +353,7 @@ export default function MapPage({ alerts, active = true }) {
     setMode('nav');
     setExpanded(false);
     lastSpoken.current = -1;
+    setSpeedAvg({ v: null, n: 0 });
     startWatch();
     setCamera({ follow: true, duration: 1200 });
   };
@@ -312,7 +367,21 @@ export default function MapPage({ alerts, active = true }) {
 
   useEffect(() => () => watchId.current != null && navigator.geolocation.clearWatch(watchId.current), []);
 
-  const nav = useMemo(() => (mode === 'nav' && plan?.route ? progress(plan.route, me) : null), [mode, plan, me]);
+  // Your actual driving speed, smoothed, so the arrival time adapts to real
+  // conditions (slow traffic, rain) the way Waze's does, not only the map's
+  // typical road speeds.
+  const nav = useMemo(() => {
+    if (mode !== 'nav' || !plan?.route) return null;
+    const p = progress(plan.route, me);
+    const a = speedAvg;
+    // After ~30 GPS fixes, blend typical speed with how fast you are really going.
+    if (p && a.n > 30 && a.v > 0.5 && p.remainingS > 0) {
+      const typical = p.remainingM / p.remainingS;
+      const blended = typical * 0.5 + a.v * 0.5;
+      return { ...p, remainingS: p.remainingM / Math.max(1, blended) };
+    }
+    return p;
+  }, [mode, plan, me, speedAvg]);
 
   // Speak each new manoeuvre once, and announce arrival.
   useEffect(() => {
@@ -326,12 +395,28 @@ export default function MapPage({ alerts, active = true }) {
   // While driving, re-check the route against the live flood reports.
   const floodAhead = useMemo(() => mode === 'nav' && Boolean(plan?.route) && floodedCellsOnRoute(plan.route.coords, floodedCells).length > 0, [mode, plan, floodedCells]);
 
+  // Like Waze: reroute by itself when a flood is reported on the route ahead
+  // or when you leave the route, at most every 20 seconds.
+  const planRef = useRef(planRoute);
+  useLayoutEffect(() => {
+    planRef.current = planRoute;
+  }, [planRoute]);
+  const lastReroute = useRef(0);
+  useEffect(() => {
+    if (mode !== 'nav' || !nav) return;
+    const off = Number.isFinite(nav.offRouteM) && nav.offRouteM > 70;
+    if (!(floodAhead || off)) return;
+    const now = Date.now();
+    if (now - lastReroute.current < 20000) return;
+    lastReroute.current = now;
+    planRef.current({ keepNav: true });
+  }, [mode, nav, floodAhead]);
+
   const openReport = (id) => {
     const r = reports.find((x) => x.id === id);
     if (r) setReportPopup(r);
   };
 
-  const links = selected ? directionsLinks(selected) : null;
 
   // ---------- Sheet content per mode ----------
   let peek;
@@ -343,7 +428,7 @@ export default function MapPage({ alerts, active = true }) {
           <div className="eyebrow">{t('nearestSafePlace')}</div>
           <h2 className="sheet-title">{t('findSafePlace')}</h2>
           <p className="sheet-sub">{t('findSafePlaceSub')}</p>
-          <button className="btn btn-primary btn-block" onClick={() => locate()} disabled={locState === 'locating'}>
+          <button className="btn btn-primary btn-block" onClick={() => (compass.enable(), locate())} disabled={locState === 'locating'}>
             <Icon name="locate" size={18} />
             {locState === 'locating' ? t('locating') : t('findNearest')}
           </button>
@@ -361,17 +446,17 @@ export default function MapPage({ alerts, active = true }) {
             <div><strong>{selected.capacity ?? '—'}</strong><span>{t('capacityLabel')}</span></div>
             <div><strong className={isOpen(selected) ? 'pos' : 'neg'}>{isOpen(selected) ? t('status_open') : t(`centre_${selected.status}`)}</strong><span>{t('statusLabel')}</span></div>
           </div>
-          <div className="btn-row">
-            <button className="btn btn-primary grow" onClick={planRoute}>
-              <Icon name="route" size={18} />
-              {t('safeRoute')}
-            </button>
-            <a className="btn btn-tonal icon-only" href={links.google} target="_blank" rel="noreferrer" aria-label={`${t('openIn')} Google Maps`} title="Google Maps">
-              <span className="brand-glyph">G</span>
-            </a>
-            <a className="btn btn-tonal icon-only" href={links.waze} target="_blank" rel="noreferrer" aria-label={`${t('openIn')} Waze`} title="Waze">
-              <span className="brand-glyph">W</span>
-            </a>
+          <button className="btn btn-primary btn-block" onClick={planRoute}>
+            <Icon name="route" size={18} />
+            {t('safeRoute')}
+          </button>
+          <div className="open-in" aria-label={t('openIn')}>
+            <span className="open-in-label">{t('openIn')}</span>
+            {appLinks(selected).map((a) => (
+              <a key={a.id} className="app-chip" href={a.href} target={a.href.startsWith('http') ? '_blank' : undefined} rel="noreferrer">
+                {a.label}
+              </a>
+            ))}
           </div>
         </div>
       );
@@ -424,7 +509,7 @@ export default function MapPage({ alerts, active = true }) {
               <span>{plan.blocked ? t('routeBlocked') : plan.avoided ? t('routeSafe', { n: plan.avoided }) : t('routeClear')}</span>
             </div>
             <div className="btn-row">
-              <button className="btn btn-primary grow" onClick={startNav}>{t('startNav')}</button>
+              <button className="btn btn-primary grow" onClick={() => (compass.enable(), startNav())}>{t('startNav')}</button>
               <button className="btn btn-tonal" onClick={endNav}>{t('cancel')}</button>
             </div>
           </>
@@ -466,7 +551,7 @@ export default function MapPage({ alerts, active = true }) {
         <div className={`safety ${floodAhead ? 'bad' : 'good'}`}>
           <Icon name={floodAhead ? 'warning' : 'shield'} size={17} />
           <span>{floodAhead ? t('floodAhead') : t('routeWatching')}</span>
-          {floodAhead && <button className="link-btn" onClick={planRoute}>{t('reroute')}</button>}
+          {floodAhead && <button className="link-btn" onClick={() => planRoute({ keepNav: true })}>{t('reroute')}</button>}
         </div>
       </div>
     );
@@ -495,6 +580,7 @@ export default function MapPage({ alerts, active = true }) {
         reports={reports}
         centres={centres}
         me={me}
+        heading={Number.isFinite(compass.heading) ? compass.heading : me?.heading}
         route={mode !== 'browse' ? plan?.route : null}
         alternatives={mode === 'preview' ? plan?.alternatives ?? [] : []}
         selectedCentreId={selected?.id}
@@ -572,7 +658,7 @@ export default function MapPage({ alerts, active = true }) {
           <span className="divider" />
           <button
             className="icon-btn accent"
-            onClick={() => (mode === 'nav' ? setCamera({ follow: true }) : me ? setCamera({ center: me, zoom: 15 }) : locate())}
+            onClick={() => (compass.enable(), mode === 'nav' ? setCamera({ follow: true }) : me ? setCamera({ center: me, zoom: 15 }) : locate())}
             aria-label={t('showMyLocation')}
           >
             <Icon name="locate" size={18} />

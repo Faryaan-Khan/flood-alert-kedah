@@ -165,6 +165,7 @@ export default function MapView({
   reports = [],
   centres = [],
   me = null,
+  heading = null,
   route = null,
   alternatives = [],
   selectedCentreId = null,
@@ -321,10 +322,16 @@ export default function MapView({
       markers.current.me = new maplibregl.Marker({ element: node, rotationAlignment: 'map', pitchAlignment: 'viewport' }).setLngLat([me.lng, me.lat]).addTo(map);
     }
     markers.current.me.setLngLat([me.lng, me.lat]);
-    const node = markers.current.me.getElement();
-    node.classList.toggle('has-heading', Number.isFinite(me.heading));
-    if (Number.isFinite(me.heading)) node.style.setProperty('--heading', `${me.heading}deg`);
   }, [me, ready]);
+
+  // Torch beam: which way the phone is facing (compass), or the direction of
+  // travel from GPS when there is no compass.
+  useEffect(() => {
+    const node = markers.current.me?.getElement();
+    if (!node) return;
+    node.classList.toggle('has-heading', Number.isFinite(heading));
+    if (Number.isFinite(heading)) node.style.setProperty('--heading', `${heading}deg`);
+  }, [heading, me, ready]);
 
   // Time bubbles on the chosen route and each alternative, like a sat-nav preview.
   useEffect(() => {
@@ -372,7 +379,7 @@ export default function MapView({
       }
       map.fitBounds(b, { ...opts, padding: pad, maxZoom: camera.maxZoom ?? 15, bearing: 0, pitch: 0 });
     } else if (camera.follow && me) {
-      map.easeTo({ ...opts, center: [me.lng, me.lat], zoom: 16.5, pitch: 55, bearing: Number.isFinite(me.heading) ? me.heading : map.getBearing(), duration: camera.duration ?? 800 });
+      map.easeTo({ ...opts, center: [me.lng, me.lat], zoom: 17, pitch: 60, bearing: Number.isFinite(me.heading) ? me.heading : Number.isFinite(heading) ? heading : map.getBearing(), duration: camera.duration ?? 800 });
     } else if (camera.center) {
       map.flyTo({ ...opts, center: [camera.center.lng, camera.center.lat], zoom: camera.zoom ?? 13, bearing: 0, pitch: camera.pitch ?? 0, curve: 1.3, speed: 1.4 });
     }
@@ -384,9 +391,24 @@ export default function MapView({
   useEffect(() => {
     const map = mapRef.current;
     if (!map || !navigating || !me) return;
-    map.easeTo({ center: [me.lng, me.lat], bearing: Number.isFinite(me.heading) ? me.heading : map.getBearing(), pitch: 55, zoom: Math.max(map.getZoom(), 16), padding, duration: 900, easing: (t) => t });
+    const moving = (me.speed ?? 0) > 2 && Number.isFinite(me.heading);
+    const bearing = moving ? me.heading : Number.isFinite(heading) ? heading : map.getBearing();
+    map.easeTo({ center: [me.lng, me.lat], bearing, pitch: 60, zoom: Math.max(map.getZoom(), 17), padding, duration: 900, easing: (t) => t });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [me, navigating]);
+
+  // Standing still while navigating: turn the map with the phone, like Waze,
+  // but only for clear turns so the view never jitters.
+  const lastTurn = useRef(0);
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !navigating || !Number.isFinite(heading) || (me?.speed ?? 0) > 2) return;
+    const now = performance.now();
+    const d = Math.abs(((heading - map.getBearing() + 540) % 360) - 180);
+    if (d < 8 || now - lastTurn.current < 400) return;
+    lastTurn.current = now;
+    map.easeTo({ bearing: heading, duration: 400, easing: (t) => t });
+  }, [heading, navigating, me]);
 
   return (
     <div className="map-canvas" ref={box}>
