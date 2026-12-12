@@ -446,11 +446,20 @@ export default function MapPage({ alerts, active = true }) {
     const limit = 40 + Math.min(30, me?.accuracy ?? 0);
     if (Number.isFinite(nav.offRouteM) && nav.offRouteM > limit) offSince.current ||= now;
     else offSince.current = 0;
-    const off = offSince.current && now - offSince.current > 4000;
-    if (!(floodAhead || off)) return;
-    if (now - lastReroute.current < 12000) return;
-    lastReroute.current = now;
-    planRef.current({ keepNav: true });
+    const reroute = () => {
+      const t = Date.now();
+      if (t - lastReroute.current < 12000) return;
+      lastReroute.current = t;
+      planRef.current({ keepNav: true });
+    };
+    if (floodAhead) return reroute();
+    if (!offSince.current) return undefined;
+    // GPS may not send a new fix while you stand still, so check again once
+    // the 4 seconds are up instead of waiting for the next position.
+    const wait = 4000 - (now - offSince.current);
+    if (wait <= 0) return reroute();
+    const id = setTimeout(reroute, wait);
+    return () => clearTimeout(id);
   }, [mode, nav, floodAhead, me]);
 
   const openReport = (id) => {
