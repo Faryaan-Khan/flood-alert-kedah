@@ -5,6 +5,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+### Planned
+- Live-cloud load test within free quotas and real-device push latency (v0.6.0).
+- Traffic-aware arrival times (TomTom or Google Routes).
+
+## [0.5.0] - 2026-12-13
+
 Full redesign of the web app ("Tide"). Data flows, security rules and the `shared/` logic are unchanged.
 
 ### Added
@@ -39,9 +45,6 @@ Full redesign of the web app ("Tide"). Data flows, security rules and the `share
 
 ### Removed
 - Leaflet and react-leaflet.
-
-### Planned
-- Live-cloud load test within free quotas and real-device push latency (v0.5.0).
 
 ## [0.4.0] - 2026-12-12
 
@@ -106,7 +109,8 @@ First working version on free cloud plans.
 - Open CAP 1.2 Atom feed and JSON feed.
 - k6 flood-surge load test, alert-latency measurement and charts.
 
-[Unreleased]: https://github.com/Faryaan-Khan/flood-alert-kedah/compare/v0.4.0...HEAD
+[Unreleased]: https://github.com/Faryaan-Khan/flood-alert-kedah/compare/v0.5.0...HEAD
+[0.5.0]: https://github.com/Faryaan-Khan/flood-alert-kedah/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/Faryaan-Khan/flood-alert-kedah/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/Faryaan-Khan/flood-alert-kedah/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/Faryaan-Khan/flood-alert-kedah/compare/v0.1.0...v0.2.0
