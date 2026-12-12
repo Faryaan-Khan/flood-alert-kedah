@@ -619,6 +619,9 @@ export default function MapPage({ alerts, active = true }) {
               <div className="safety bad">
                 <Icon name="warning" size={17} />
                 <span>{t('ferryNotice')}</span>
+                {nearestOpen && nearestOpen.id !== plan.route.centre.id && (
+                  <button className="link-btn" onClick={() => (endNav(), setSelectedId(nearestOpen.id), setPicked(true), setCamera({ center: nearestOpen, zoom: 14 }))}>{t('switchCentre')}</button>
+                )}
               </div>
             )}
             <div className="btn-row">
