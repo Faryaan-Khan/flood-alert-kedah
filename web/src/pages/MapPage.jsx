@@ -170,6 +170,8 @@ export default function MapPage({ alerts, active = true }) {
   const [reportPopup, setReportPopup] = useState(null);
   // A ferry crossing or a full centre needs a deliberate yes before Start.
   const [confirmStart, setConfirmStart] = useState(false);
+  // Plan a route as soon as this centre becomes the selection.
+  const [planFor, setPlanFor] = useState(null);
   const watchId = useRef(null);
   const lastGoodFix = useRef(null);
   const lastSpoken = useRef(-1);
@@ -463,6 +465,12 @@ export default function MapPage({ alerts, active = true }) {
     const id = setTimeout(reroute, wait);
     return () => clearTimeout(id);
   }, [mode, nav, floodAhead, me]);
+
+  useEffect(() => {
+    if (!planFor || selected?.id !== planFor) return;
+    setPlanFor(null);
+    planRoute();
+  }, [planFor, selected, planRoute]);
 
   const ferryRoute = Boolean(plan?.route?.ferries?.length);
   const fullTarget = Boolean(plan?.route && !isOpen(plan.route.centre));
@@ -804,7 +812,7 @@ export default function MapPage({ alerts, active = true }) {
             <h3 id="confirm-title">{ferryRoute ? t('ferryConfirmTitle') : t('fullConfirmTitle')}</h3>
             <p>{ferryRoute ? t('ferryConfirmBody') : t('centreFullNotice')}</p>
             {altCentre && (
-              <button className="btn btn-primary btn-block" onClick={() => (setConfirmStart(false), endNav(), setSelectedId(altCentre.id), setPicked(true), setCamera({ center: altCentre, zoom: 14 }))}>
+              <button className="btn btn-primary btn-block" onClick={() => (setConfirmStart(false), setSelectedId(altCentre.id), setPicked(true), setPlanFor(altCentre.id))}>
                 {t('goToInstead', { name: altCentre.name, km: altCentre.distanceKm.toFixed(1) })}
               </button>
             )}
