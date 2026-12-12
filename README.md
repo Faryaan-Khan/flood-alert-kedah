@@ -78,6 +78,7 @@ Banjir Alert Kedah turns residents into the sensor network. They report flooding
 - Nearest open relief centre with live spaces left; full centres are greyed out and never picked
 - **Turn-by-turn navigation** that avoids flooded roads: Waze-style tilted camera, spoken directions in English and Bahasa Melayu, automatic rerouting when a flood appears ahead
 - Open the route in Google Maps, Waze, Grab or Apple Maps
+- Car-ferry routes (e.g. to Langkawi) are marked and need a deliberate confirm, with a warning that ferries stop in storms
 - Compass beam on your location, map key for alert severity and report depth, Alerts page listing active alerts by urgency
 - Light and dark design ("Tide") that follows sunset in Kedah, with a sun-to-moon toggle
 - English and Bahasa Melayu; installable as an app (PWA)
@@ -256,6 +257,7 @@ The project follows [Semantic Versioning](https://semver.org/) and keeps a [chan
 | [v0.3.0](https://github.com/Faryaan-Khan/flood-alert-kedah/releases/tag/v0.3.0) | Security hardening: Sybil defences, rate limits, two-person rule, signed feeds |
 | [v0.4.0](https://github.com/Faryaan-Khan/flood-alert-kedah/releases/tag/v0.4.0) | Requirements, diagrams, decision records, CI and project governance |
 | [v0.5.0](https://github.com/Faryaan-Khan/flood-alert-kedah/releases/tag/v0.5.0) | "Tide" redesign: vector map, turn-by-turn navigation around floods, light and dark mode, live on Firebase |
+| [v0.5.1](https://github.com/Faryaan-Khan/flood-alert-kedah/releases/tag/v0.5.1) | Finger-following bottom sheet, smoother tabs, car-ferry route warnings |
 
 ## Roadmap
 
