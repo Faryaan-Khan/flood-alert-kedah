@@ -5,6 +5,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+### Changed
+- Tab glide a little quicker (0.72 s).
+
 ### Planned
 - Live-cloud load test within free quotas and real-device push latency (v0.6.0).
 - Traffic-aware arrival times (TomTom or Google Routes).
