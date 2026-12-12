@@ -1118,7 +1118,7 @@ html.theme-fade *::after {
 }
 .map-top {
   position: fixed;
-  z-index: 20;
+  z-index: 25; /* above the sheet, so the layers panel is never covered */
   top: calc(var(--safe-top) + 64px + var(--banners, 0) * 44px);
   left: 12px;
   right: 12px;
@@ -1271,6 +1271,9 @@ html.theme-fade *::after {
 .map-top .popover {
   position: relative;
   right: 0;
+  max-height: calc(100dvh - var(--safe-top) - var(--safe-bottom) - 260px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
 }
 .popover-head {
   display: flex;
@@ -1315,9 +1318,13 @@ html.theme-fade *::after {
 .swatch.pin {
   width: 18px;
   height: 18px;
-  border-radius: 6px;
-  background: var(--text);
-  color: var(--bg);
+  border-radius: 50%;
+  background: #0f9d58;
+  color: #fff;
+  box-shadow: 0 0 0 1.5px var(--bg-elev);
+}
+[data-theme='dark'] .swatch.pin {
+  background: #2fbf71;
 }
 .swatch.me {
   width: 12px;

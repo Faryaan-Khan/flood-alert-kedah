@@ -77,7 +77,15 @@ function LayersPanel({ onClose, t }) {
       <ul className="legend-list">
         <li><span className="swatch zone" style={{ '--c': SEV_COLOR.warning }} />{t('legend_zone')}</li>
         <li><span className="swatch dot" style={{ '--c': LEVEL_COLOR.knee }} />{t('legend_verified')}</li>
-        <li><span className="swatch pin"><Icon name="home" size={12} stroke={2.2} /></span>{t('legend_centre')}</li>
+        <li>
+          <span className="swatch pin">
+            <svg width="13" height="13" viewBox="-10 -10 20 20" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="M-7-5V6M-7 2.5H7V6M7 2.5V-.5Q7-2.5 5-2.5H-1.5V2.5" />
+              <circle cx="-4.2" cy="-.6" r="1.9" fill="currentColor" stroke="none" />
+            </svg>
+          </span>
+          {t('legend_centre')}
+        </li>
         <li><span className="swatch me" />{t('legend_you')}</li>
       </ul>
       <a className="row-link" href={`${dispatcherUrl}/cap.xml`} target="_blank" rel="noreferrer">
