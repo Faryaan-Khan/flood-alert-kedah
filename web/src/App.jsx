@@ -109,11 +109,11 @@ function TabBar({ user, isAdmin, alertCount, t }) {
         blob.animate(
           [
             { transform: `translateX(${from.x}px) scale(1, 1)`, width: `${from.w}px` },
-            { transform: `translateX(${midX}px) scale(1, 0.82)`, width: `${midW}px`, offset: 0.42 },
-            { transform: `translateX(${to.x}px) scale(1.05, 0.95)`, width: `${to.w}px`, offset: 0.78 },
+            { transform: `translateX(${midX}px) scale(1, 0.9)`, width: `${midW}px`, offset: 0.45 },
+            { transform: `translateX(${to.x}px) scale(1.02, 0.98)`, width: `${to.w}px`, offset: 0.82 },
             { transform: `translateX(${to.x}px) scale(1, 1)`, width: `${to.w}px` },
           ],
-          { duration: 560, easing: 'cubic-bezier(.32,.72,0,1)' },
+          { duration: 900, easing: 'cubic-bezier(.45,.05,.2,1)' },
         );
       }
       last.current = to;
