@@ -49,9 +49,13 @@ Banjir Alert Kedah turns residents into the sensor network. They report flooding
 
 <p align="center">
   <img src="docs/images/v0.5.0/map-light.jpg" alt="Map with your location, the nearest relief centre and Google Maps, Waze, Apple Maps and Grab buttons" width="24%">
-  <img src="docs/images/v0.5.0/map-dark.jpg" alt="Night map with the sun-to-moon toggle" width="24%">
+  <img src="docs/images/v0.5.0/compass-beam.jpg" alt="Compass beam on your location showing which way the phone points" width="24%">
   <img src="docs/images/v0.5.0/route-options.jpg" alt="Safest route to a relief centre with other route options" width="24%">
   <img src="docs/images/v0.5.0/navigation.jpg" alt="Turn-by-turn navigation with the tilted camera and next-turn banner" width="24%">
+</p>
+<p align="center">
+  <img src="docs/images/v0.5.0/map-dark.jpg" alt="Night map with the sun-to-moon toggle" width="24%">
+  <img src="docs/images/v0.5.0/compass-beam-dark.jpg" alt="Compass beam on the night map" width="24%">
 </p>
 <p align="center">
   <img src="docs/images/v0.5.0/desktop.jpg" alt="Desktop layout with the map and side panel" width="98%">
