@@ -2433,3 +2433,24 @@ table.bars .num {
 .app-chip[class*='app-']:hover {
   filter: brightness(1.06);
 }
+
+/* Gentle nudge toward a clearly nearer centre; never switches by itself. */
+.safety.tip {
+  background: var(--fill);
+  color: var(--text);
+}
+.safety.tip .link-btn {
+  flex: none;
+}
+/* Full or closed centres sit back in lists, like on the map. */
+.list-row.is-full {
+  opacity: 0.55;
+}
+.list-row.is-full .list-icon {
+  filter: grayscale(1);
+}
+.stat-row strong small {
+  font-size: 0.6em;
+  font-weight: 550;
+  color: var(--text-2);
+}

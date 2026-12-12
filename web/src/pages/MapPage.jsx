@@ -13,10 +13,11 @@ import { familySvg } from '../map/glyph.js';
 import Sheet from '../components/Sheet.jsx';
 import Icon from '../components/Icon.jsx';
 import { useCompass } from '../lib/compass.js';
+import { centreState, isOpenCentre, spacesLeft, worthSwitching } from '../lib/centres.js';
 import { arrivalTime, fetchFloodDetours, fetchRoutesWithSteps, formatDistance, formatDuration, instruction, maneuverIcon, progress } from '../lib/directions.js';
 
 const SEV_RANK = { evacuate: 3, warning: 2, advisory: 1 };
-const isOpen = (c) => c.status !== 'full' && c.status !== 'closed';
+const isOpen = isOpenCentre;
 
 function useMediaQuery(q) {
   const [m, setM] = useState(() => window.matchMedia(q).matches);
@@ -160,6 +161,8 @@ export default function MapPage({ alerts, active = true }) {
   const [locState, setLocState] = useState('idle');
   const [camera, setCamera] = useState(null);
   const [selectedId, setSelectedId] = useState(null);
+  // True once the user chose a centre themselves: their choice then wins.
+  const [picked, setPicked] = useState(false);
   const [mode, setMode] = useState('browse'); // browse | preview | nav
   const [plan, setPlan] = useState(null); // { route, alternatives, blocked } | { loading } | { error }
   const [expanded, setExpanded] = useState(false);
@@ -175,7 +178,9 @@ export default function MapPage({ alerts, active = true }) {
 
   const districtById = useMemo(() => Object.fromEntries(districts.map((d) => [d.id, d])), [districts]);
   const floodedCells = useMemo(() => new Set(reports.map((r) => r.gh7 ?? encode(r.lat, r.lng, MAP_PRECISION))), [reports]);
-  const ranked = useMemo(() => (me ? rankCentres(me, centres) : []), [me, centres]);
+  // Open centres first (live head count included), then by distance.
+  const ranked = useMemo(() => (me ? rankCentres(me, centres).sort((a, b) => Number(isOpen(b)) - Number(isOpen(a))) : []), [me, centres]);
+  const nearestOpen = ranked.find(isOpen) ?? null;
   const selected = useMemo(() => ranked.find((c) => c.id === selectedId) ?? centres.find((c) => c.id === selectedId) ?? ranked[0] ?? null, [ranked, centres, selectedId]);
   const topAlert = useMemo(() => [...alerts].sort((a, b) => (SEV_RANK[b.severity] ?? 0) - (SEV_RANK[a.severity] ?? 0))[0] ?? null, [alerts]);
 
@@ -308,7 +313,9 @@ export default function MapPage({ alerts, active = true }) {
       setMode('preview');
     }
     try {
-      const targets = [selected, ...ranked.filter((c) => c.id !== selected.id && isOpen(c)).slice(0, 1)];
+      // A centre the user picked is the only destination. Otherwise compare the
+      // two nearest open centres and let the safe-routing rule choose.
+      const targets = picked || !isOpen(selected) ? [selected] : [selected, ...ranked.filter((c) => c.id !== selected.id && isOpen(c)).slice(0, 1)];
       const candidates = (await Promise.all(targets.map((c) => fetchRoutesWithSteps(me, c).catch(() => [])))).flat();
       let best = chooseSafeRoute(candidates, floodedCells);
       if (!best) return setPlan({ error: true });
@@ -340,7 +347,7 @@ export default function MapPage({ alerts, active = true }) {
     } catch {
       if (!keepNav) setPlan({ error: true });
     }
-  }, [me, selected, ranked, floodedCells, t, voice]);
+  }, [me, selected, picked, ranked, floodedCells, t, voice]);
 
   const chooseAlternative = (alt) => {
     if (!plan?.route) return;
@@ -438,14 +445,31 @@ export default function MapPage({ alerts, active = true }) {
     } else if (selected) {
       peek = (
         <div className="sheet-section">
-          <div className="eyebrow">{selected.id === ranked[0]?.id ? t('nearestSafePlace') : t('reliefCentre')}</div>
+          <div className="eyebrow">{selected.id === nearestOpen?.id ? t('nearestSafePlace') : t('reliefCentre')}</div>
           <h2 className="sheet-title">{selected.name}</h2>
           {selected.sample && <span className="tag-sample">{t('sampleData')}</span>}
           <div className="stat-row">
             <div><strong>{selected.distanceKm != null ? `${selected.distanceKm.toFixed(1)} km` : '—'}</strong><span>{t('distance')}</span></div>
-            <div><strong>{selected.capacity ?? '—'}</strong><span>{t('capacityLabel')}</span></div>
-            <div><strong className={isOpen(selected) ? 'pos' : 'neg'}>{isOpen(selected) ? t('status_open') : t(`centre_${selected.status}`)}</strong><span>{t('statusLabel')}</span></div>
+            {spacesLeft(selected) != null ? (
+              <div><strong>{spacesLeft(selected)}<small> / {selected.capacity}</small></strong><span>{t('spacesLeft')}</span></div>
+            ) : (
+              <div><strong>{selected.capacity ?? '—'}</strong><span>{t('capacityLabel')}</span></div>
+            )}
+            <div><strong className={isOpen(selected) ? 'pos' : 'neg'}>{isOpen(selected) ? t('status_open') : t(`centre_${centreState(selected)}`)}</strong><span>{t('statusLabel')}</span></div>
           </div>
+          {!isOpen(selected) && (
+            <div className="safety bad">
+              <Icon name="warning" size={17} />
+              <span>{t(centreState(selected) === 'full' ? 'centreFullNotice' : 'centreClosedNotice')}</span>
+            </div>
+          )}
+          {picked && worthSwitching(selected, nearestOpen) && (
+            <div className="safety tip">
+              <Icon name="route" size={17} />
+              <span>{t('closerHint', { name: nearestOpen.name, km: (selected.distanceKm - nearestOpen.distanceKm).toFixed(1) })}</span>
+              <button className="link-btn" onClick={() => (setSelectedId(nearestOpen.id), setCamera({ center: nearestOpen, zoom: 14 }))}>{t('switchCentre')}</button>
+            </div>
+          )}
           <button className="btn btn-primary btn-block" onClick={planRoute}>
             <Icon name="route" size={18} />
             {t('safeRoute')}
@@ -466,11 +490,11 @@ export default function MapPage({ alerts, active = true }) {
           <ul className="list">
             {ranked.filter((c) => c.id !== selected.id).slice(0, 4).map((c) => (
               <li key={c.id}>
-                <button className="list-row" onClick={() => (setSelectedId(c.id), setCamera({ center: c, zoom: 14 }))}>
+                <button className={`list-row${isOpen(c) ? '' : ' is-full'}`} onClick={() => (setSelectedId(c.id), setPicked(true), setCamera({ center: c, zoom: 14 }))}>
                   <span className={`list-icon ${isOpen(c) ? 'ok' : 'muted'}`} dangerouslySetInnerHTML={{ __html: familySvg(18, 2) }} />
                   <span className="list-main">
                     <strong>{c.name}</strong>
-                    <span>{t('kmAway', { km: c.distanceKm.toFixed(1) })} · {t('capacity', { n: c.capacity })}{!isOpen(c) ? ` · ${t(`centre_${c.status}`)}` : ''}</span>
+                    <span>{t('kmAway', { km: c.distanceKm.toFixed(1) })} · {spacesLeft(c) != null ? t('spaces', { n: spacesLeft(c) }) : t('capacity', { n: c.capacity })}{!isOpen(c) ? ` · ${t(`centre_${centreState(c)}`)}` : ''}</span>
                   </span>
                   <Icon name="chevronRight" size={16} className="list-chevron" />
                 </button>
@@ -589,11 +613,15 @@ export default function MapPage({ alerts, active = true }) {
         navigating={mode === 'nav'}
         onSelectCentre={(id) => {
           setSelectedId(id);
+          setPicked(true);
           setExpanded(false);
           if (mode !== 'nav') setMode('browse');
         }}
         onMapTap={() => {
-          if (mode === 'browse' && selectedId) setSelectedId(null);
+          if (mode === 'browse' && selectedId) {
+            setSelectedId(null);
+            setPicked(false);
+          }
         }}
         onSelectAlert={(id) => {
           const a = alerts.find((x) => x.id === id);

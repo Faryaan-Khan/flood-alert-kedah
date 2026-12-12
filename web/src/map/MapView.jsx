@@ -6,6 +6,7 @@ import { bounds } from '@shared/geohash.js';
 import { themedStyle } from './style.js';
 import { drawFamily, familySvg } from './glyph.js';
 import { KEDAH, LEVEL_COLOR, SEV_COLOR } from './colors.js';
+import { centreState } from '../lib/centres.js';
 
 // Served from our own origin so the Content-Security-Policy can stay strict
 // (worker-src 'self'), instead of the blob: worker MapLibre would create.
@@ -53,7 +54,7 @@ const reportFeatures = (reports) =>
 const centreFeatures = (centres) =>
   centres.map((c) => ({
     type: 'Feature',
-    properties: { id: c.id, name: c.name, closed: c.status === 'full' || c.status === 'closed' },
+    properties: { id: c.id, name: c.name, closed: centreState(c) !== 'open' },
     geometry: { type: 'Point', coordinates: [c.lng, c.lat] },
   }));
 

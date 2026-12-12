@@ -20,6 +20,8 @@ Full redesign of the web app ("Tide"). Data flows, security rules and the `share
 - Map key shows alert zones by severity (Evacuate, Warning, Advisory) and reports by depth.
 - The bottom sheet can be pulled down to a small grabber strip to clear the map; pull up, tap it, or pick a centre to bring it back.
 - Liquid-glass tab bar: the selected tab sits on a glass lens that glides between tabs like a water drop.
+- Relief centres show live spaces left (capacity minus occupancy). Full centres turn grey on the map and in lists, are never picked as nearest, and show a "This centre is full" notice if chosen.
+- A gentle "X is N km closer" hint with Switch when a clearly nearer open centre exists (at least 1 km and 20% closer).
 
 ### Changed
 - New design system: Inter typeface (self-hosted), glass surfaces, floating tab bar, bottom sheet on phones and side panel on desktop, spring motion that respects *reduce motion*.
@@ -27,6 +29,7 @@ Full redesign of the web app ("Tide"). Data flows, security rules and the `share
 - Map, Report, My reports, Profile, Admin and Dashboard pages restyled; the report form's submit and rate-limit logic is untouched.
 - Content-Security-Policy allows `tiles.openfreemap.org` instead of the OpenStreetMap raster tile hosts, and `blob:` workers, which the map's tile decoder needs.
 - Service-worker shell cache renamed so returning visitors get the new app.
+- Safe route goes to the centre you picked, not the nearest one.
 - Tapping empty map lets go of a selected relief centre, which returns to a normal map place.
 - Quieter squared End button in navigation; Open-in buttons use each app's own colour.
 - Routing docs list live traffic (e.g. TomTom) as a known limitation and future work.
