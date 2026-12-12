@@ -130,6 +130,7 @@ export default function MapPage({ alerts, active = true }) {
       const h = window.innerHeight;
       const t = Math.round(top ? top.getBoundingClientRect().bottom : 80);
       const b = Math.round(sheet ? h - sheet.getBoundingClientRect().top : 120);
+      if (sheet) root.style.setProperty('--sheet-h', `${b}px`);
       setChrome((c) => (Math.abs(c.top - t) < 6 && Math.abs(c.bottom - b) < 6 && c.h === h ? c : { top: t, bottom: b, h }));
     };
     const ro = new ResizeObserver(measure);

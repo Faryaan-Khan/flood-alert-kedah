@@ -285,8 +285,9 @@ code {
   justify-content: center;
 }
 .sunmoon {
+  --ease-io: cubic-bezier(0.65, 0, 0.35, 1);
   overflow: visible;
-  transition: transform 600ms var(--spring);
+  transition: transform 800ms var(--ease-io), scale 160ms var(--ease);
 }
 .sunmoon-core,
 .sunmoon-rays,
@@ -294,37 +295,38 @@ code {
   transform-box: view-box;
   transform-origin: 12px 12px;
 }
-/* Day: small core, rays out, shadow disc parked off to the top right. */
+/* Day: small core, rays out, shadow disc parked off to the top right.
+   Going to day: shadow slides away first, then the rays unfold. */
 .sunmoon-core {
-  transform: scale(0.56);
-  transition: transform 600ms var(--spring);
+  transform: scale(0.5);
+  transition: transform 800ms var(--ease-io);
 }
 .sunmoon-rays {
-  transition: transform 600ms var(--spring), opacity 350ms var(--ease);
+  transition: transform 500ms var(--ease-io) 300ms, opacity 400ms var(--ease-io) 300ms;
 }
 .sunmoon-shadow {
-  transform: translate(9px, -9px);
-  transition: transform 600ms var(--spring);
+  transform: translate(10px, -10px);
+  transition: transform 700ms var(--ease-io);
 }
-/* Night: core swells, rays fold in and vanish, shadow slides over: crescent. */
+/* Night: rays fold in first, then the core swells while the shadow glides
+   over it, leaving a thin, long crescent. No overshoot, so it reads as one move. */
 .theme-btn.is-dark .sunmoon {
-  transform: rotate(-24deg);
+  transform: rotate(-12deg);
 }
 .theme-btn.is-dark .sunmoon-core {
   transform: scale(1);
 }
 .theme-btn.is-dark .sunmoon-rays {
   opacity: 0;
-  transform: rotate(45deg) scale(0.4);
+  transform: rotate(60deg) scale(0.5);
+  transition: transform 450ms var(--ease-io), opacity 300ms var(--ease-io);
 }
 .theme-btn.is-dark .sunmoon-shadow {
   transform: none;
+  transition: transform 700ms var(--ease-io) 150ms;
 }
 .theme-btn:active .sunmoon {
   scale: 0.86;
-}
-.theme-btn .sunmoon {
-  transition: transform 600ms var(--spring), scale 160ms var(--ease);
 }
 @media (prefers-reduced-motion: reduce) {
   .sunmoon,
@@ -1736,7 +1738,9 @@ html.theme-fade *::after {
 }
 .maplibregl-ctrl-bottom-right,
 .maplibregl-ctrl-bottom-left {
-  bottom: calc(var(--safe-bottom) + var(--tabbar-h) + 18px) !important;
+  /* Sit just above the bottom sheet, whose height MapPage measures live. */
+  bottom: calc(var(--sheet-h, calc(var(--safe-bottom) + var(--tabbar-h) + 18px)) + 8px) !important;
+  transition: bottom var(--t-med) var(--ease);
   opacity: 0.8;
 }
 .maplibregl-ctrl-attrib.maplibregl-compact {
