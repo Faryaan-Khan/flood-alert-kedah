@@ -1328,7 +1328,7 @@ html.theme-fade *::after {
   box-shadow: 0 0 0 1.5px #fff;
 }
 .swatch.dot.glow {
-  box-shadow: 0 0 0 1.5px var(--bg-elev), 0 0 0 4px color-mix(in srgb, var(--c) 28%, transparent);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--c) 28%, transparent);
 }
 .legend-list li.legend-wide {
   grid-column: 1 / -1;

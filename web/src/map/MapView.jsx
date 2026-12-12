@@ -137,8 +137,6 @@ function addOverlays(map, theme) {
     paint: {
       'circle-color': lvl,
       'circle-radius': ['interpolate', ['linear'], ['zoom'], 8, 4, 15, 7],
-      'circle-stroke-color': theme === 'dark' ? '#0b0e13' : '#ffffff',
-      'circle-stroke-width': 1.5,
     },
   });
   // Outline contrasts with the map: black on the day map, white on the night map.
