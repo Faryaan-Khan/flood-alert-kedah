@@ -814,8 +814,8 @@ export default function MapPage({ alerts, active = true }) {
             {altCentre && (
               <button className="btn btn-primary btn-block" onClick={() => (setConfirmStart(false), setSelectedId(altCentre.id), setPicked(true), setPlanFor(altCentre.id))}>
                 <span className="confirm-go">
-                  <span>{t('goToInstead', { name: altCentre.name })}</span>
-                  <small>{t('kmAway', { km: altCentre.distanceKm.toFixed(1) })}</small>
+                  <span>{t('goToClosest')}</span>
+                  <small>{altCentre.name.replace(/^SAMPLE Relief Centre /, '')} · {altCentre.distanceKm.toFixed(1)} km</small>
                 </span>
               </button>
             )}

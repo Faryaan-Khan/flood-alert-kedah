@@ -2529,7 +2529,13 @@ table.bars .num {
   align-items: center;
   gap: 2px;
   min-width: 0;
-  overflow-wrap: anywhere;
+  max-width: 100%;
+}
+.confirm-go > * {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .confirm-go small {
   font-size: var(--fs-12);
