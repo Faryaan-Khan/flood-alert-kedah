@@ -168,6 +168,10 @@ export default function MapPage({ alerts, active = true }) {
   const [expanded, setExpanded] = useState(false);
   const [layersOpen, setLayersOpen] = useState(false);
   const [reportPopup, setReportPopup] = useState(null);
+  // A ferry crossing or a full centre needs a deliberate yes before Start.
+  const [confirmStart, setConfirmStart] = useState(false);
+  // Plan a route as soon as this centre becomes the selection.
+  const [planFor, setPlanFor] = useState(null);
   const watchId = useRef(null);
   const lastGoodFix = useRef(null);
   const lastSpoken = useRef(-1);
@@ -462,6 +466,17 @@ export default function MapPage({ alerts, active = true }) {
     return () => clearTimeout(id);
   }, [mode, nav, floodAhead, me]);
 
+  useEffect(() => {
+    if (!planFor || selected?.id !== planFor) return;
+    setPlanFor(null);
+    planRoute();
+  }, [planFor, selected, planRoute]);
+
+  const ferryRoute = Boolean(plan?.route?.ferries?.length);
+  const fullTarget = Boolean(plan?.route && !isOpen(plan.route.centre));
+  const needsConfirm = ferryRoute || fullTarget;
+  const altCentre = nearestOpen && plan?.route && nearestOpen.id !== plan.route.centre.id ? nearestOpen : null;
+
   const openReport = (id) => {
     const r = reports.find((x) => x.id === id);
     if (r) setReportPopup(r);
@@ -508,6 +523,7 @@ export default function MapPage({ alerts, active = true }) {
               </a>
             ))}
           </div>
+          <p className="hint open-in-hint">{t('grabPickupHint')}</p>
         </div>
       );
     } else if (!me) {
@@ -563,6 +579,7 @@ export default function MapPage({ alerts, active = true }) {
               </a>
             ))}
           </div>
+          <p className="hint open-in-hint">{t('grabPickupHint')}</p>
         </div>
       );
       more = (
@@ -613,8 +630,17 @@ export default function MapPage({ alerts, active = true }) {
               <Icon name={plan.blocked ? 'warning' : 'shield'} size={17} />
               <span>{plan.blocked ? t('routeBlocked') : plan.avoided ? t('routeSafe', { n: plan.avoided }) : t('routeClear')}</span>
             </div>
+            {plan.route.ferries?.length > 0 && (
+              <div className="safety bad">
+                <Icon name="warning" size={17} />
+                <span>{t('ferryNotice')}</span>
+                {nearestOpen && nearestOpen.id !== plan.route.centre.id && (
+                  <button className="link-btn" onClick={() => (endNav(), setSelectedId(nearestOpen.id), setPicked(true), setCamera({ center: nearestOpen, zoom: 14 }))}>{t('switchCentre')}</button>
+                )}
+              </div>
+            )}
             <div className="btn-row">
-              <button className="btn btn-primary grow" onClick={() => (compass.enable(), startNav())}>{t('startNav')}</button>
+              <button className="btn btn-primary grow" onClick={() => (compass.enable(), needsConfirm ? setConfirmStart(true) : startNav())}>{t('startNav')}</button>
               <button className="btn btn-tonal" onClick={endNav}>{t('cancel')}</button>
             </div>
           </>
@@ -779,6 +805,24 @@ export default function MapPage({ alerts, active = true }) {
         {layersOpen && <LayersPanel onClose={() => setLayersOpen(false)} t={t} />}
       </div>
 
+      {confirmStart && plan?.route && (
+        <div className="confirm-scrim" onClick={() => setConfirmStart(false)}>
+          <div className="confirm-card glass" role="alertdialog" aria-modal="true" aria-labelledby="confirm-title" onClick={(e) => e.stopPropagation()}>
+            <span className="confirm-icon"><Icon name="warning" size={22} /></span>
+            <h3 id="confirm-title">{ferryRoute ? t('ferryConfirmTitle') : t('fullConfirmTitle')}</h3>
+            <p>{ferryRoute ? t('ferryConfirmBody') : t('centreFullNotice')}</p>
+            {altCentre && (
+              <button className="btn btn-primary btn-block" onClick={() => (setConfirmStart(false), setSelectedId(altCentre.id), setPicked(true), setPlanFor(altCentre.id))}>
+                {t('goToInstead', { name: altCentre.name, km: altCentre.distanceKm.toFixed(1) })}
+              </button>
+            )}
+            <button className="btn btn-tonal btn-block" onClick={() => (setConfirmStart(false), startNav())}>
+              {ferryRoute ? t('continueFerry') : t('continueAnyway')}
+            </button>
+            <button className="link-btn" onClick={() => setConfirmStart(false)}>{t('cancel')}</button>
+          </div>
+        </div>
+      )}
       {reportPopup && (
         <div className="report-pop glass" role="dialog" aria-label={t('legend_verified')}>
           <span className="chip" style={{ '--chip': LEVEL_COLOR[reportPopup.waterLevel] }}>{t(`level_${reportPopup.waterLevel}`)}</span>

@@ -18,11 +18,15 @@ export async function fetchRoutesWithSteps(from, centre, { base = OSRM_DEMO, sig
     distanceM: r.distance,
     durationS: r.duration,
     coords: r.geometry.coordinates,
+    // Car-ferry legs (e.g. Kuala Kedah or Kuala Perlis to Langkawi) cross open
+    // water; they are drawn dashed and flagged, since ferries stop in storms.
+    ferries: (r.legs ?? []).flatMap((leg) => (leg.steps ?? []).filter((s) => s.mode === 'ferry' && s.geometry?.coordinates?.length > 1).map((s) => s.geometry.coordinates)),
     steps: (r.legs ?? []).flatMap((leg) =>
       (leg.steps ?? []).map((s) => ({
         type: s.maneuver.type,
         modifier: s.maneuver.modifier ?? null,
         exit: s.maneuver.exit ?? null,
+        mode: s.mode ?? 'driving',
         location: { lng: s.maneuver.location[0], lat: s.maneuver.location[1] },
         name: s.name || s.ref || '',
         distanceM: s.distance,
@@ -66,6 +70,7 @@ const WORDS = {
     turn: (d, n) => (d === 'U-turn' ? 'Make a U-turn' : `Turn ${d}`) + (n ? ` onto ${n}` : ''),
     continue: (n) => (n ? `Continue on ${n}` : 'Continue straight'),
     depart: (n) => (n ? `Head out on ${n}` : 'Start driving'),
+    ferry: (n) => (n ? `Take the ferry: ${n}` : 'Take the car ferry'),
     arrive: (n) => `Arrive at ${n}`,
     roundabout: (x, n) => `At the roundabout, take exit ${x ?? 1}` + (n ? ` onto ${n}` : ''),
     merge: (n) => (n ? `Merge onto ${n}` : 'Merge'),
@@ -79,6 +84,7 @@ const WORDS = {
     turn: (d, n) => (d === 'pusingan U' ? 'Buat pusingan U' : `Belok ${d}`) + (n ? ` ke ${n}` : ''),
     continue: (n) => (n ? `Terus di ${n}` : 'Terus lurus'),
     depart: (n) => (n ? `Mula di ${n}` : 'Mula memandu'),
+    ferry: (n) => (n ? `Naik feri: ${n}` : 'Naik feri kenderaan'),
     arrive: (n) => `Tiba di ${n}`,
     roundabout: (x, n) => `Di bulatan, ambil susur keluar ${x ?? 1}` + (n ? ` ke ${n}` : ''),
     merge: (n) => (n ? `Masuk ke ${n}` : 'Masuk ke jalan'),
@@ -93,6 +99,7 @@ export function instruction(step, lang = 'en', destination = '') {
   const w = WORDS[lang] ?? WORDS.en;
   const dir = w[step.modifier] ?? w.straight;
   const n = step.name;
+  if (step.mode === 'ferry' && step.type !== 'arrive') return w.ferry(n);
   switch (step.type) {
     case 'depart':
       return w.depart(n);

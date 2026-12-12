@@ -2454,3 +2454,64 @@ table.bars .num {
   font-weight: 550;
   color: var(--text-2);
 }
+
+/* The phone sheet is a drag handle: don't start text selection on it. */
+.sheet:not(.docked) {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+.open-in-hint {
+  margin: 6px 0 0;
+  font-size: var(--fs-12);
+  color: var(--text-2);
+}
+
+/* Blocking confirm before a risky start (ferry crossing, full centre). */
+.confirm-scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: rgba(0, 0, 0, 0.38);
+  animation: scrim-in var(--t-med) var(--ease) both;
+}
+.confirm-card {
+  width: min(360px, 100%);
+  border-radius: var(--r-30);
+  padding: 22px 20px 14px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  text-align: center;
+  animation: confirm-in var(--t-slow) var(--spring) both;
+}
+@keyframes scrim-in {
+  from { opacity: 0; }
+}
+@keyframes confirm-in {
+  from { opacity: 0; transform: translateY(12px) scale(0.96); }
+}
+.confirm-card h3 {
+  margin: 2px 0 0;
+  font-size: var(--fs-17);
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+.confirm-card p {
+  margin: 0 0 6px;
+  font-size: var(--fs-15);
+  color: var(--text-2);
+}
+.confirm-icon {
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--neg-soft);
+  color: var(--neg);
+}

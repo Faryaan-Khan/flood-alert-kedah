@@ -92,7 +92,7 @@ const lineFeature = (coords, props = {}) => ({ type: 'Feature', properties: prop
 function addOverlays(map, theme) {
   const c = ROUTE[theme] ?? ROUTE.light;
   const empty = fc([]);
-  for (const id of ['alerts', 'reports', 'alts', 'route', 'centres']) if (!map.getSource(id)) map.addSource(id, { type: 'geojson', data: empty });
+  for (const id of ['alerts', 'reports', 'alts', 'route', 'ferry', 'centres']) if (!map.getSource(id)) map.addSource(id, { type: 'geojson', data: empty });
   const sev = ['match', ['get', 'severity'], 'evacuate', SEV_COLOR.evacuate, 'warning', SEV_COLOR.warning, SEV_COLOR.advisory];
   // Draw under the place labels so street and town names stay readable.
   const before = map.getLayer('label_other') ? 'label_other' : undefined;
@@ -101,6 +101,8 @@ function addOverlays(map, theme) {
   map.addLayer({ id: 'alts-line', type: 'line', source: 'alts', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': c.alt, 'line-width': 5.5 } }, before);
   map.addLayer({ id: 'route-casing', type: 'line', source: 'route', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': c.casing, 'line-width': 11 } }, before);
   map.addLayer({ id: 'route-line', type: 'line', source: 'route', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': c.main, 'line-width': 7 } }, before);
+  // Ferry crossings: the water stretch is dashed over the route line.
+  map.addLayer({ id: 'ferry-line', type: 'line', source: 'ferry', layout: { 'line-cap': 'butt', 'line-join': 'round' }, paint: { 'line-color': theme === 'dark' ? '#0b0d12' : '#ffffff', 'line-width': 3, 'line-dasharray': [1.5, 1.5] } }, before);
   // Verified reports: a dot coloured by water depth (red waist, orange knee,
   // amber ankle) with a soft lighter ring of the same hue, like the "you" glow.
   const lvl = ['match', ['get', 'level'], 'waist', LEVEL_COLOR.waist, 'knee', LEVEL_COLOR.knee, LEVEL_COLOR.ankle];
@@ -267,6 +269,7 @@ export default function MapView({
     const map = mapRef.current;
     if (!map || !ready) return;
     map.getSource('route')?.setData(fc(route ? [lineFeature(route.coords)] : []));
+    map.getSource('ferry')?.setData(fc((route?.ferries ?? []).map((f) => lineFeature(f))));
     map.getSource('alts')?.setData(fc(alternatives.map((r) => lineFeature(r.coords))));
   }, [route, alternatives, ready]);
 
