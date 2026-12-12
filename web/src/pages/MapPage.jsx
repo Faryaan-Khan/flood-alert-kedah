@@ -429,13 +429,51 @@ export default function MapPage({ alerts, active = true }) {
   let peek;
   let more = null;
   if (mode === 'browse') {
-    if (!me) {
+    const picks = selectedId ? centres.find((c) => c.id === selectedId) : null;
+    if (!me && picks) {
+      // A centre tapped before sharing location: show it, and ask for location
+      // only to draw the route.
+      peek = (
+        <div className="sheet-section">
+          <div className="eyebrow">{t('reliefCentre')}</div>
+          <h2 className="sheet-title">{picks.name}</h2>
+          {picks.sample && <span className="tag-sample">{t('sampleData')}</span>}
+          <div className="stat-row">
+            {spacesLeft(picks) != null ? (
+              <div><strong>{spacesLeft(picks)}<small> / {picks.capacity}</small></strong><span>{t('spacesLeft')}</span></div>
+            ) : (
+              <div><strong>{picks.capacity ?? '—'}</strong><span>{t('capacityLabel')}</span></div>
+            )}
+            <div><strong className={isOpen(picks) ? 'pos' : 'neg'}>{isOpen(picks) ? t('status_open') : t(`centre_${centreState(picks)}`)}</strong><span>{t('statusLabel')}</span></div>
+          </div>
+          {!isOpen(picks) && (
+            <div className="safety bad">
+              <Icon name="warning" size={17} />
+              <span>{t(centreState(picks) === 'full' ? 'centreFullNotice' : 'centreClosedNotice')}</span>
+            </div>
+          )}
+          <button className="btn btn-primary btn-block" onClick={() => (compass.enable(), locate())} disabled={locState === 'locating'}>
+            <Icon name="locate" size={18} />
+            {locState === 'locating' ? t('locating') : t('shareForRoute')}
+          </button>
+          <LocationHelp state={locState} t={t} onRetry={() => locate()} />
+          <div className="open-in" aria-label={t('openIn')}>
+            <span className="open-in-label">{t('openIn')}</span>
+            {appLinks(picks).map((a) => (
+              <a key={a.id} className={`app-chip app-${a.id}`} href={a.href} target={a.href.startsWith('http') ? '_blank' : undefined} rel="noreferrer">
+                {a.label}
+              </a>
+            ))}
+          </div>
+        </div>
+      );
+    } else if (!me) {
       peek = (
         <div className="sheet-section">
           <div className="eyebrow">{t('nearestSafePlace')}</div>
           <h2 className="sheet-title">{t('findSafePlace')}</h2>
           <p className="sheet-sub">{t('findSafePlaceSub')}</p>
-          <button className="btn btn-primary btn-block" onClick={() => (compass.enable(), locate())} disabled={locState === 'locating'}>
+          <button className="btn btn-primary btn-block" onClick={() => (compass.enable(), setSelectedId(null), setPicked(false), locate())} disabled={locState === 'locating'}>
             <Icon name="locate" size={18} />
             {locState === 'locating' ? t('locating') : t('findNearest')}
           </button>
