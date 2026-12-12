@@ -1,6 +1,6 @@
 // Service worker: offline app shell + background display of FCM web push.
 // Kept free of the Firebase SDK; FCM web push arrives as a normal Push API event.
-const SHELL = 'shell-v1';
+const SHELL = 'shell-v2';
 
 self.addEventListener('install', (event) => {
   event.waitUntil(caches.open(SHELL).then((c) => c.addAll(['/', '/index.html', '/favicon.svg', '/manifest.webmanifest'])));

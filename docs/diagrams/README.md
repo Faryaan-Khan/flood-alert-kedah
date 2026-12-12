@@ -26,7 +26,7 @@ flowchart TB
   S["<b>Banjir Alert Kedah</b><br/>verifies community flood reports and<br/>sends street-level alerts"]
   JPS["JPS river and rain stations<br/><i>(Public InfoBanjir, via adapter)</i>"]
   FCM["Firebase Cloud Messaging<br/><i>push delivery</i>"]
-  OSM["OpenStreetMap + OSRM<br/><i>map tiles, routing</i>"]
+  OSM["OpenFreeMap + OSRM<br/><i>vector tiles, routing</i>"]
   AG["Agency and alert platforms<br/><i>NADMA, MyDIMS, aggregators</i>"]
 
   R & P & A --> S
@@ -46,7 +46,7 @@ flowchart TB
 ```mermaid
 flowchart LR
   subgraph Client["Phone / browser"]
-    WEB["Web app (PWA)<br/>React 19, Vite, Leaflet"]
+    WEB["Web app (PWA)<br/>React 19, Vite, MapLibre GL"]
     SW["Service worker<br/>offline shell + push"]
     CACHE[("Firestore<br/>offline cache")]
   end

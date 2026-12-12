@@ -1,0 +1,170 @@
+// Turn-by-turn directions on top of the shared safe-routing logic.
+// Same OSRM request as shared/routing.js fetchRoutes, plus steps=true, so each
+// candidate route carries its manoeuvres. chooseSafeRoute() keeps the extra
+// fields, so the flood-avoidance decision itself is unchanged.
+import { OSRM_DEMO } from '@shared/routing.js';
+import { haversineKm } from '@shared/geo.js';
+
+export async function fetchRoutesWithSteps(from, centre, { base = OSRM_DEMO, signal } = {}) {
+  const url = `${base}/route/v1/driving/${from.lng},${from.lat};${centre.lng},${centre.lat}?alternatives=3&overview=full&geometries=geojson&steps=true`;
+  const res = await fetch(url, { signal });
+  if (!res.ok) throw new Error(`Routing failed: ${res.status}`);
+  const json = await res.json();
+  return (json.routes ?? []).map((r) => ({
+    centre,
+    distanceM: r.distance,
+    durationS: r.duration,
+    coords: r.geometry.coordinates,
+    steps: (r.legs ?? []).flatMap((leg) =>
+      (leg.steps ?? []).map((s) => ({
+        type: s.maneuver.type,
+        modifier: s.maneuver.modifier ?? null,
+        exit: s.maneuver.exit ?? null,
+        location: { lng: s.maneuver.location[0], lat: s.maneuver.location[1] },
+        name: s.name || s.ref || '',
+        distanceM: s.distance,
+        durationS: s.duration,
+      })),
+    ),
+  }));
+}
+
+const WORDS = {
+  en: {
+    left: 'left', right: 'right', 'slight left': 'slightly left', 'slight right': 'slightly right',
+    'sharp left': 'sharp left', 'sharp right': 'sharp right', straight: 'straight', uturn: 'U-turn',
+    turn: (d, n) => (d === 'U-turn' ? 'Make a U-turn' : `Turn ${d}`) + (n ? ` onto ${n}` : ''),
+    continue: (n) => (n ? `Continue on ${n}` : 'Continue straight'),
+    depart: (n) => (n ? `Head out on ${n}` : 'Start driving'),
+    arrive: (n) => `Arrive at ${n}`,
+    roundabout: (x, n) => `At the roundabout, take exit ${x ?? 1}` + (n ? ` onto ${n}` : ''),
+    merge: (n) => (n ? `Merge onto ${n}` : 'Merge'),
+    ramp: (d, n) => `Take the ramp ${d}` + (n ? ` to ${n}` : ''),
+    fork: (d, n) => `Keep ${d} at the fork` + (n ? ` onto ${n}` : ''),
+    endOfRoad: (d, n) => `At the end of the road, turn ${d}` + (n ? ` onto ${n}` : ''),
+  },
+  ms: {
+    left: 'kiri', right: 'kanan', 'slight left': 'sedikit ke kiri', 'slight right': 'sedikit ke kanan',
+    'sharp left': 'tajam ke kiri', 'sharp right': 'tajam ke kanan', straight: 'terus', uturn: 'pusingan U',
+    turn: (d, n) => (d === 'pusingan U' ? 'Buat pusingan U' : `Belok ${d}`) + (n ? ` ke ${n}` : ''),
+    continue: (n) => (n ? `Terus di ${n}` : 'Terus lurus'),
+    depart: (n) => (n ? `Mula di ${n}` : 'Mula memandu'),
+    arrive: (n) => `Tiba di ${n}`,
+    roundabout: (x, n) => `Di bulatan, ambil susur keluar ${x ?? 1}` + (n ? ` ke ${n}` : ''),
+    merge: (n) => (n ? `Masuk ke ${n}` : 'Masuk ke jalan'),
+    ramp: (d, n) => `Ambil susur ${d}` + (n ? ` ke ${n}` : ''),
+    fork: (d, n) => `Ikut ${d} di simpang` + (n ? ` ke ${n}` : ''),
+    endOfRoad: (d, n) => `Di hujung jalan, belok ${d}` + (n ? ` ke ${n}` : ''),
+  },
+};
+
+/** Spoken-style instruction for a step, e.g. "Turn left onto Jalan Kodiang". */
+export function instruction(step, lang = 'en', destination = '') {
+  const w = WORDS[lang] ?? WORDS.en;
+  const dir = w[step.modifier] ?? w.straight;
+  const n = step.name;
+  switch (step.type) {
+    case 'depart':
+      return w.depart(n);
+    case 'arrive':
+      return w.arrive(destination || n);
+    case 'roundabout':
+    case 'rotary':
+    case 'roundabout turn':
+      return w.roundabout(step.exit, n);
+    case 'merge':
+      return w.merge(n);
+    case 'on ramp':
+    case 'off ramp':
+      return w.ramp(dir, n);
+    case 'fork':
+      return w.fork(dir, n);
+    case 'end of road':
+      return w.endOfRoad(dir, n);
+    case 'continue':
+    case 'new name':
+      return step.modifier && !/straight/.test(step.modifier) ? w.turn(dir, n) : w.continue(n);
+    default:
+      return w.turn(dir, n);
+  }
+}
+
+/** Icon key for a step (see components/Icon.jsx maneuver icons). */
+export function maneuverIcon(step) {
+  if (!step) return 'straight';
+  if (step.type === 'arrive') return 'arrive';
+  if (/roundabout|rotary/.test(step.type)) return 'roundabout';
+  const m = step.modifier ?? 'straight';
+  if (m === 'uturn') return 'uturn';
+  if (m.includes('left')) return m.includes('slight') ? 'slight-left' : 'left';
+  if (m.includes('right')) return m.includes('slight') ? 'slight-right' : 'right';
+  return 'straight';
+}
+
+export function formatDistance(m) {
+  if (m >= 1000) return `${(m / 1000).toFixed(m >= 10000 ? 0 : 1)} km`;
+  if (m >= 100) return `${Math.round(m / 50) * 50} m`;
+  return `${Math.max(10, Math.round(m / 10) * 10)} m`;
+}
+
+export function formatDuration(s, lang = 'en') {
+  const min = Math.max(1, Math.round(s / 60));
+  if (min < 60) return `${min} min`;
+  const h = Math.floor(min / 60);
+  const r = min % 60;
+  return lang === 'ms' ? `${h} j ${r} min` : `${h} h ${r} min`;
+}
+
+export function arrivalTime(s, lang = 'en') {
+  return new Date(Date.now() + s * 1000).toLocaleTimeString(lang === 'ms' ? 'ms-MY' : 'en-MY', { hour: 'numeric', minute: '2-digit' });
+}
+
+/**
+ * Where the traveller is along the route: the next manoeuvre, the distance
+ * to it and what is left of the trip. Uses the closest route vertex, which is
+ * plenty at car speeds with GPS updates every second or two.
+ */
+export function progress(route, here) {
+  if (!route?.steps?.length || !here) return null;
+  const pts = route.coords;
+  let best = 0;
+  let bestD = Infinity;
+  for (let i = 0; i < pts.length; i++) {
+    const d = haversineKm(here, { lng: pts[i][0], lat: pts[i][1] });
+    if (d < bestD) {
+      bestD = d;
+      best = i;
+    }
+  }
+  // Distance along the polyline from the closest vertex to the end.
+  let remainingKm = 0;
+  for (let i = best; i < pts.length - 1; i++) remainingKm += haversineKm({ lng: pts[i][0], lat: pts[i][1] }, { lng: pts[i + 1][0], lat: pts[i + 1][1] });
+  // Next step = first manoeuvre ahead of us.
+  const vertexOf = (loc) => {
+    let k = 0;
+    let kd = Infinity;
+    for (let i = 0; i < pts.length; i++) {
+      const d = haversineKm(loc, { lng: pts[i][0], lat: pts[i][1] });
+      if (d < kd) {
+        kd = d;
+        k = i;
+      }
+    }
+    return k;
+  };
+  const stepVertices = route.steps.map((s) => vertexOf(s.location));
+  let idx = stepVertices.findIndex((v, i) => i > 0 && v > best);
+  if (idx === -1) idx = route.steps.length - 1;
+  const next = route.steps[idx];
+  const toNextKm = haversineKm(here, next.location);
+  const ratio = route.distanceM ? (remainingKm * 1000) / route.distanceM : 0;
+  return {
+    stepIndex: idx,
+    next,
+    then: route.steps[idx + 1] ?? null,
+    toNextM: toNextKm * 1000,
+    remainingM: remainingKm * 1000,
+    remainingS: route.durationS * ratio,
+    offRouteM: bestD * 1000,
+  };
+}
