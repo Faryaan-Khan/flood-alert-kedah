@@ -615,6 +615,12 @@ export default function MapPage({ alerts, active = true }) {
               <Icon name={plan.blocked ? 'warning' : 'shield'} size={17} />
               <span>{plan.blocked ? t('routeBlocked') : plan.avoided ? t('routeSafe', { n: plan.avoided }) : t('routeClear')}</span>
             </div>
+            {plan.route.ferries?.length > 0 && (
+              <div className="safety bad">
+                <Icon name="warning" size={17} />
+                <span>{t('ferryNotice')}</span>
+              </div>
+            )}
             <div className="btn-row">
               <button className="btn btn-primary grow" onClick={() => (compass.enable(), startNav())}>{t('startNav')}</button>
               <button className="btn btn-tonal" onClick={endNav}>{t('cancel')}</button>
