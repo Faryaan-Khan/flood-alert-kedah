@@ -240,7 +240,7 @@ export default function MapView({
     const map = mapRef.current;
     if (!map || map.__theme === theme) return;
     map.__theme = theme;
-    themedStyle(theme).then((style) => mapRef.current === map && map.setStyle(style));
+    themedStyle(theme).then((style) => mapRef.current === map && map.setStyle(style, { diff: false }));
   }, [theme, ready]);
 
   // Data → sources.
