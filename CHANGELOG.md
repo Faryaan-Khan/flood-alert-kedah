@@ -5,6 +5,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+### Fixed
+- Long centre names wrap inside the ferry and full-centre confirm buttons instead of spilling out.
+
 ### Changed
 - The bottom sheet follows your finger anywhere on it, like Apple Maps, and settles by distance and flick speed; when open, the list scrolls first.
 - Slower, smoother glass glide between tabs.
