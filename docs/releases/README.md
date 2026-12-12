@@ -4,6 +4,7 @@ Source text for each [GitHub Release](https://github.com/Faryaan-Khan/flood-aler
 
 | Version | Theme |
 |---|---|
+| [v0.5.0](v0.5.0.md) | "Tide" redesign: vector map, turn-by-turn navigation around floods, light and dark mode |
 | [v0.4.0](v0.4.0.md) | Engineering baseline: requirements, design records, governance, CI |
 | [v0.3.0](v0.3.0.md) | Security hardening (version used for the paper's results) |
 | [v0.2.0](v0.2.0.md) | Automatic verification and street-level targeting |
