@@ -22,7 +22,7 @@ Full redesign of the web app ("Tide"). Data flows, security rules and the `share
 - Liquid-glass tab bar: the selected tab sits on a glass lens that glides between tabs like a water drop.
 - Relief centres show live spaces left (capacity minus occupancy). Full centres turn grey on the map and in lists, are never picked as nearest, and show a "This centre is full" notice if chosen.
 - Navigation trims the line behind you as you go; a shortcut that rejoins the route skips ahead, going back brings the line back, and leaving the route for a few seconds reroutes from where you are.
-- Spoken turns like Waze: an early prompt with a rounded distance and a "now" prompt, timed by your speed.
+- Spoken turns like Waze: an early prompt about a minute ahead with a rounded distance and a "now" prompt about 10 seconds before the turn, timed by your speed.
 - Steadier position during navigation: poor GPS fixes are ignored and the dot sits on the route when you are clearly on it.
 - A gentle "X is N km closer" hint with Switch when a clearly nearer open centre exists (at least 1 km and 20% closer).
 

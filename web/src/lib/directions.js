@@ -242,11 +242,11 @@ export function spokenDistance(m, lang = 'en') {
 }
 
 /**
- * When to speak, scaled to speed like Waze: an early prompt about 30 s before
- * the turn and a "now" prompt about 8 s before, never closer than a walker
- * needs (150 m / 25 m).
+ * When to speak, scaled to speed like Waze: an early prompt about a minute
+ * before the turn and a "now" prompt about 10 s before, never closer than a
+ * walker needs (150 m / 25 m).
  */
 export function promptDistances(speedMs) {
   const v = Number.isFinite(speedMs) && speedMs > 0 ? speedMs : 1.4;
-  return { early: Math.min(2500, Math.max(150, v * 30)), now: Math.min(400, Math.max(25, v * 8)) };
+  return { early: Math.min(3000, Math.max(150, v * 60)), now: Math.min(500, Math.max(25, v * 10)) };
 }
