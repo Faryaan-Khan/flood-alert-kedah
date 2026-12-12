@@ -76,7 +76,7 @@ function LayersPanel({ onClose, t }) {
       <div className="eyebrow">{t('legend')}</div>
       <ul className="legend-list">
         <li><span className="swatch zone" style={{ '--c': SEV_COLOR.warning }} />{t('legend_zone')}</li>
-        <li><span className="swatch dot" style={{ '--c': LEVEL_COLOR.knee }} />{t('legend_verified')}</li>
+        <li><span className="swatch dot report" />{t('legend_verified')}</li>
         <li>
           <span className="swatch pin">
             <svg width="13" height="13" viewBox="-10 -10 20 20" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
