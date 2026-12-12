@@ -50,6 +50,25 @@ function SeverityChip({ severity, t }) {
   return <span className={`chip sev-${severity}`}>{t(`severity_${severity}`)}</span>;
 }
 
+// Browsers only show the "Allow location?" prompt until someone says no; after
+// that only the browser's own settings can turn it back on, so we show how.
+function LocationHelp({ state, t, onRetry }) {
+  if (!['denied', 'unavailable', 'timeout'].includes(state)) return null;
+  const ua = navigator.userAgent;
+  const platform = /iPhone|iPad|iPod/.test(ua) ? 'ios' : /Android/.test(ua) ? 'android' : 'desktop';
+  const steps = state === 'denied' ? t(`loc_steps_${platform}`) : state === 'unavailable' ? t('loc_unavailable') : t('loc_timeout');
+  return (
+    <div className="loc-help" role="alert">
+      <strong>{state === 'denied' ? t('loc_blockedTitle') : t('loc_offTitle')}</strong>
+      <p>{steps}</p>
+      <button className="btn btn-tonal btn-small" onClick={onRetry}>
+        <Icon name="refresh" size={15} />
+        {t('loc_tryAgain')}
+      </button>
+    </div>
+  );
+}
+
 function LayersPanel({ onClose, t }) {
   const { pref, setPref } = useTheme();
   return (
@@ -179,22 +198,64 @@ export default function MapPage({ alerts, active = true }) {
     if (c) setCamera({ center: c, zoom: a.cells?.length ? 13 : 11 });
   }, [focusAlertId, alerts, districtById]);
 
-  const locate = useCallback(() => {
-    if (!navigator.geolocation) return setLocState('denied');
-    setLocState('locating');
-    navigator.geolocation.getCurrentPosition(
-      (p) => {
-        const here = { lat: p.coords.latitude, lng: p.coords.longitude, heading: p.coords.heading };
-        setMe(here);
-        setLocState('ok');
-        // Frame you and the nearest open centre together.
-        const nearest = rankCentres(here, centres)[0];
-        setCamera(nearest ? { fit: [[here.lng, here.lat], [nearest.lng, nearest.lat]], maxZoom: 15 } : { center: here, zoom: 13.5 });
+  // Live location: one watch runs from the moment location is allowed, so the
+  // blue dot follows you while browsing and while navigating.
+  const startWatch = useCallback(() => {
+    if (watchId.current != null || !navigator.geolocation) return;
+    watchId.current = navigator.geolocation.watchPosition(
+      (p) => setMe({ lat: p.coords.latitude, lng: p.coords.longitude, heading: p.coords.heading }),
+      (err) => {
+        if (err.code !== 1) return; // keep watching through brief signal loss
+        navigator.geolocation.clearWatch(watchId.current);
+        watchId.current = null;
+        setLocState('denied');
       },
-      () => setLocState('denied'),
-      { enableHighAccuracy: true, timeout: 15000, maximumAge: 60000 },
+      { enableHighAccuracy: true, maximumAge: 2000, timeout: 20000 },
     );
-  }, [centres]);
+  }, []);
+
+  const locate = useCallback(
+    (opts = {}) => {
+      if (!navigator.geolocation) return setLocState('unavailable');
+      setLocState('locating');
+      // This call is what makes the phone show its "Allow location?" prompt.
+      navigator.geolocation.getCurrentPosition(
+        (p) => {
+          const here = { lat: p.coords.latitude, lng: p.coords.longitude, heading: p.coords.heading };
+          setMe(here);
+          setLocState('ok');
+          startWatch();
+          if (opts.quiet) return;
+          // Frame you and the nearest open centre together.
+          const nearest = rankCentres(here, centres)[0];
+          setCamera(nearest ? { fit: [[here.lng, here.lat], [nearest.lng, nearest.lat]], maxZoom: 15 } : { center: here, zoom: 13.5 });
+        },
+        (err) => setLocState(err.code === 1 ? 'denied' : err.code === 2 ? 'unavailable' : 'timeout'),
+        { enableHighAccuracy: true, timeout: 15000, maximumAge: 60000 },
+      );
+    },
+    [centres, startWatch],
+  );
+
+  // If location is already allowed, show the live dot straight away. If the
+  // person turns it on in settings while the app is open, pick it up at once.
+  const locateRef = useRef(locate);
+  useLayoutEffect(() => {
+    locateRef.current = locate;
+  }, [locate]);
+  useEffect(() => {
+    let status;
+    const onChange = () => status?.state === 'granted' && locateRef.current({ quiet: true });
+    navigator.permissions
+      ?.query({ name: 'geolocation' })
+      .then((st) => {
+        status = st;
+        if (st.state === 'granted') locateRef.current({ quiet: true });
+        st.addEventListener?.('change', onChange);
+      })
+      .catch(() => {});
+    return () => status?.removeEventListener?.('change', onChange);
+  }, []);
 
   const flyToAlert = (a) => {
     const c = a.center ?? districtById[a.district];
@@ -238,19 +299,11 @@ export default function MapPage({ alerts, active = true }) {
     setMode('nav');
     setExpanded(false);
     lastSpoken.current = -1;
-    if (navigator.geolocation) {
-      watchId.current = navigator.geolocation.watchPosition(
-        (p) => setMe({ lat: p.coords.latitude, lng: p.coords.longitude, heading: p.coords.heading }),
-        () => {},
-        { enableHighAccuracy: true, maximumAge: 1000, timeout: 20000 },
-      );
-    }
+    startWatch();
     setCamera({ follow: true, duration: 1200 });
   };
 
   const endNav = useCallback(() => {
-    if (watchId.current != null) navigator.geolocation.clearWatch(watchId.current);
-    watchId.current = null;
     window.speechSynthesis?.cancel();
     setMode('browse');
     setPlan(null);
@@ -290,11 +343,11 @@ export default function MapPage({ alerts, active = true }) {
           <div className="eyebrow">{t('nearestSafePlace')}</div>
           <h2 className="sheet-title">{t('findSafePlace')}</h2>
           <p className="sheet-sub">{t('findSafePlaceSub')}</p>
-          <button className="btn btn-primary btn-block" onClick={locate} disabled={locState === 'locating'}>
+          <button className="btn btn-primary btn-block" onClick={() => locate()} disabled={locState === 'locating'}>
             <Icon name="locate" size={18} />
             {locState === 'locating' ? t('locating') : t('findNearest')}
           </button>
-          {locState === 'denied' && <p className="form-msg error">{t('locationDenied')}</p>}
+          <LocationHelp state={locState} t={t} onRetry={() => locate()} />
         </div>
       );
     } else if (selected) {
