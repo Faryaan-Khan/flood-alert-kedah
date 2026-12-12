@@ -48,19 +48,34 @@ Kedah floods almost every monsoon season. In September 2024, 8,066 people were e
 Banjir Alert Kedah turns residents into the sensor network. They report flooding from their phones; the cloud **verifies reports automatically** from river-gauge data, nearby reports, photo metadata and each reporter's record, so admins only check the uncertain ones; and alerts go **street by street** to the phones in the flooded cells, with a route to the nearest open relief centre that avoids reported flooding. Verified alerts are also published as an open **CAP 1.2** feed for national systems. It needs no sensors of its own and no GPUs, runs on serverless Google Cloud (Firebase), and has a free deployment for demos.
 
 <p align="center">
-  <img src="docs/images/map-alert.jpg" alt="Map with an active evacuation alert, relief centres and the new-alert banner" width="49%">
-  <img src="docs/images/admin-queue.jpg" alt="Admin review queue sorted by corroboration score" width="49%">
+  <img src="docs/images/v0.5.0/map-light.jpg" alt="Map with your location, the nearest relief centre and Google Maps, Waze, Apple Maps and Grab buttons" width="24%">
+  <img src="docs/images/v0.5.0/map-dark.jpg" alt="Night map with the sun-to-moon toggle" width="24%">
+  <img src="docs/images/v0.5.0/route-options.jpg" alt="Safest route to a relief centre with other route options" width="24%">
+  <img src="docs/images/v0.5.0/navigation.jpg" alt="Turn-by-turn navigation with the tilted camera and next-turn banner" width="24%">
 </p>
 <p align="center">
-  <img src="docs/images/report-form.jpg" alt="Flood report form with water level picker" width="49%">
-  <img src="docs/images/dashboard.jpg" alt="Dashboard of reports by district and status" width="49%">
+  <img src="docs/images/v0.5.0/desktop.jpg" alt="Desktop layout with the map and side panel" width="98%">
 </p>
+
+<details>
+<summary>Earlier screens: report form, admin queue, dashboard (v0.1.0 design)</summary>
+
+<p align="center">
+  <img src="docs/images/report-form.jpg" alt="Flood report form with water level picker" width="32%">
+  <img src="docs/images/admin-queue.jpg" alt="Admin review queue sorted by corroboration score" width="32%">
+  <img src="docs/images/dashboard.jpg" alt="Dashboard of reports by district and status" width="32%">
+</p>
+</details>
 
 ## Features
 
 **For the public (no account needed)**
 - Live map of verified flood reports, active alerts by district and relief centres (MapLibre GL vector map with a night style after sunset)
-- Nearest open relief centre from your location, with one-tap Google Maps and Waze directions
+- Nearest open relief centre with live spaces left; full centres are greyed out and never picked
+- **Turn-by-turn navigation** that avoids flooded roads: Waze-style tilted camera, spoken directions in English and Bahasa Melayu, automatic rerouting when a flood appears ahead
+- Open the route in Google Maps, Waze, Grab or Apple Maps
+- Compass beam on your location, map key for alert severity and report depth, Alerts page listing active alerts by urgency
+- Light and dark design ("Tide") that follows sunset in Kedah, with a sun-to-moon toggle
 - English and Bahasa Melayu; installable as an app (PWA)
 
 **For residents**
@@ -236,16 +251,19 @@ The project follows [Semantic Versioning](https://semver.org/) and keeps a [chan
 | [v0.2.0](https://github.com/Faryaan-Khan/flood-alert-kedah/releases/tag/v0.2.0) | Automatic verification, street-level targeting, fan-out study, production profile |
 | [v0.3.0](https://github.com/Faryaan-Khan/flood-alert-kedah/releases/tag/v0.3.0) | Security hardening: Sybil defences, rate limits, two-person rule, signed feeds |
 | [v0.4.0](https://github.com/Faryaan-Khan/flood-alert-kedah/releases/tag/v0.4.0) | Requirements, diagrams, decision records, CI and project governance |
+| [v0.5.0](https://github.com/Faryaan-Khan/flood-alert-kedah/releases/tag/v0.5.0) | "Tide" redesign: vector map, turn-by-turn navigation around floods, light and dark mode, live on Firebase |
 
 ## Roadmap
 
-Tracked on the [project board](https://github.com/users/Faryaan-Khan/projects) and in [milestones](https://github.com/Faryaan-Khan/flood-alert-kedah/milestones).
+Tracked on the [project board](https://github.com/users/Faryaan-Khan/projects/2) and in [milestones](https://github.com/Faryaan-Khan/flood-alert-kedah/milestones).
 
 - [x] MVP on free cloud plans
 - [x] Automatic verification, street-level alerts, fan-out study
 - [x] Security hardening and attack study
 - [x] Requirements specification, diagrams and engineering process
-- [ ] **v0.5.0** Live deployment measurements: load test within free quotas, real-device push latency
+- [x] **v0.5.0** "Tide" redesign with turn-by-turn navigation, deployed live
+- [ ] **v0.6.0** Live deployment measurements: load test within free quotas, real-device push latency
+- [ ] Traffic-aware arrival times (TomTom or Google Routes), see [known limitation](docs/targeting-and-fanout.md#known-limitation-no-live-traffic)
 - [ ] Verification calibrated on real labelled reports
 - [ ] Photos in Cloud Storage for the production profile
 - [ ] Live JPS station data when an official source is available
