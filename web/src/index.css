@@ -1740,8 +1740,19 @@ html.theme-fade *::after {
   opacity: 0.8;
 }
 .maplibregl-ctrl-attrib.maplibregl-compact {
-  background: var(--glass) !important;
+  background: var(--glass-strong) !important;
+  -webkit-backdrop-filter: blur(20px);
+  backdrop-filter: blur(20px);
   color: var(--text-2);
+  box-shadow: var(--shadow-1);
+}
+.maplibregl-ctrl-attrib a {
+  color: var(--text-2) !important;
+}
+/* MapLibre draws the (i) in black; on the night map make it a soft grey. */
+[data-theme='dark'] .maplibregl-ctrl-attrib-button {
+  filter: invert(1);
+  opacity: 0.6;
 }
 
 /* New-alert banner */
