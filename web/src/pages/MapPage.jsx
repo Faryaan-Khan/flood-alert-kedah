@@ -60,9 +60,22 @@ function appLinks(c) {
   const name = encodeURIComponent(c.name ?? '');
   return [
     { id: 'google', label: 'Google Maps', href: base.google },
-    { id: 'waze', label: 'Waze', href: base.waze },
+    {
+      id: 'waze',
+      label: 'Waze',
+      href: base.waze,
+      app: `waze://?ll=${c.lat},${c.lng}&navigate=yes`,
+      web: base.waze,
+      store: { ios: 'https://apps.apple.com/app/id323229106', android: 'https://play.google.com/store/apps/details?id=com.waze' },
+    },
     ...(ios ? [{ id: 'apple', label: 'Apple Maps', href: `https://maps.apple.com/?daddr=${c.lat},${c.lng}&dirflg=d` }] : []),
-    { id: 'grab', label: 'Grab', href: `grab://open?screenType=BOOKING&dropOffLatitude=${c.lat}&dropOffLongitude=${c.lng}&dropOffAddress=${name}` },
+    {
+      id: 'grab',
+      label: 'Grab',
+      href: `grab://open?screenType=BOOKING&dropOffLatitude=${c.lat}&dropOffLongitude=${c.lng}&dropOffAddress=${name}`,
+      app: `grab://open?screenType=BOOKING&dropOffLatitude=${c.lat}&dropOffLongitude=${c.lng}&dropOffAddress=${name}`,
+      store: { ios: 'https://apps.apple.com/app/id647268330', android: 'https://play.google.com/store/apps/details?id=com.grabtaxi.passenger' },
+    },
   ];
 }
 
@@ -170,6 +183,8 @@ export default function MapPage({ alerts, active = true }) {
   const [reportPopup, setReportPopup] = useState(null);
   // A ferry crossing or a full centre needs a deliberate yes before Start.
   const [confirmStart, setConfirmStart] = useState(false);
+  // Shown when an app link did not open (app not installed).
+  const [missingApp, setMissingApp] = useState(null);
   // Plan a route as soon as this centre becomes the selection.
   const [planFor, setPlanFor] = useState(null);
   const watchId = useRef(null);
@@ -477,6 +492,28 @@ export default function MapPage({ alerts, active = true }) {
   const needsConfirm = ferryRoute || fullTarget;
   const altCentre = nearestOpen && plan?.route && nearestOpen.id !== plan.route.centre.id ? nearestOpen : null;
 
+  // Try the installed app first. If the page is still in front after a
+  // moment, the app is not there: offer the store or the web version.
+  const openApp = (e, a) => {
+    if (!a.app) return;
+    e.preventDefault();
+    let left = false;
+    const away = () => {
+      if (document.visibilityState === 'hidden') left = true;
+    };
+    const blur = () => (left = true);
+    document.addEventListener('visibilitychange', away);
+    window.addEventListener('pagehide', blur);
+    window.addEventListener('blur', blur);
+    window.location.href = a.app;
+    setTimeout(() => {
+      document.removeEventListener('visibilitychange', away);
+      window.removeEventListener('pagehide', blur);
+      window.removeEventListener('blur', blur);
+      if (!left) setMissingApp(a);
+    }, 1600);
+  };
+
   const openReport = (id) => {
     const r = reports.find((x) => x.id === id);
     if (r) setReportPopup(r);
@@ -518,7 +555,7 @@ export default function MapPage({ alerts, active = true }) {
           <div className="open-in" aria-label={t('openIn')}>
             <span className="open-in-label">{t('openIn')}</span>
             {appLinks(picks).map((a) => (
-              <a key={a.id} className={`app-chip app-${a.id}`} href={a.href} target={a.href.startsWith('http') ? '_blank' : undefined} rel="noreferrer">
+              <a key={a.id} className={`app-chip app-${a.id}`} href={a.href} target={a.href.startsWith('http') ? '_blank' : undefined} rel="noreferrer" onClick={(e) => openApp(e, a)}>
                 {a.label}
               </a>
             ))}
@@ -574,7 +611,7 @@ export default function MapPage({ alerts, active = true }) {
           <div className="open-in" aria-label={t('openIn')}>
             <span className="open-in-label">{t('openIn')}</span>
             {appLinks(selected).map((a) => (
-              <a key={a.id} className={`app-chip app-${a.id}`} href={a.href} target={a.href.startsWith('http') ? '_blank' : undefined} rel="noreferrer">
+              <a key={a.id} className={`app-chip app-${a.id}`} href={a.href} target={a.href.startsWith('http') ? '_blank' : undefined} rel="noreferrer" onClick={(e) => openApp(e, a)}>
                 {a.label}
               </a>
             ))}
@@ -805,6 +842,24 @@ export default function MapPage({ alerts, active = true }) {
         {layersOpen && <LayersPanel onClose={() => setLayersOpen(false)} t={t} />}
       </div>
 
+      {missingApp && (
+        <div className="confirm-scrim" onClick={() => setMissingApp(null)}>
+          <div className="confirm-card glass" role="alertdialog" aria-modal="true" aria-labelledby="app-title" onClick={(e) => e.stopPropagation()}>
+            <span className={`confirm-icon app-badge app-${missingApp.id}`}>{missingApp.label[0]}</span>
+            <h3 id="app-title">{t('appMissingTitle', { app: missingApp.label })}</h3>
+            <p>{missingApp.web ? t('appMissingBodyWeb', { app: missingApp.label }) : t('appMissingBody', { app: missingApp.label })}</p>
+            <a className="btn btn-primary btn-block" href={/Android/.test(navigator.userAgent) ? missingApp.store.android : missingApp.store.ios} target="_blank" rel="noreferrer" onClick={() => setMissingApp(null)}>
+              {t('getApp', { app: missingApp.label })}
+            </a>
+            {missingApp.web && (
+              <a className="btn btn-tonal btn-block" href={missingApp.web} target="_blank" rel="noreferrer" onClick={() => setMissingApp(null)}>
+                {t('useWeb', { app: missingApp.label })}
+              </a>
+            )}
+            <button className="link-btn" onClick={() => setMissingApp(null)}>{t('cancel')}</button>
+          </div>
+        </div>
+      )}
       {confirmStart && plan?.route && (
         <div className="confirm-scrim" onClick={() => setConfirmStart(false)}>
           <div className="confirm-card glass" role="alertdialog" aria-modal="true" aria-labelledby="confirm-title" onClick={(e) => e.stopPropagation()}>

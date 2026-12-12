@@ -2542,3 +2542,21 @@ table.bars .num {
   font-weight: 550;
   opacity: 0.7;
 }
+.confirm-icon.app-badge {
+  font-weight: 750;
+  font-size: var(--fs-20);
+}
+.confirm-icon.app-waze {
+  background: #33ccff;
+  color: #06283a;
+}
+.confirm-icon.app-grab {
+  background: #00b14f;
+  color: #fff;
+}
+.confirm-card a.btn {
+  text-decoration: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}

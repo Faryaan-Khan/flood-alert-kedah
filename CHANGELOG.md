@@ -5,6 +5,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+### Added
+- Waze and Grab buttons open the installed app; if it isn't installed, a pop-up offers the App Store or Play Store (and Waze on the web).
+
 ### Changed
 - Tab glide a little quicker (0.72 s).
 
