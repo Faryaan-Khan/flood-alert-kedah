@@ -5,20 +5,24 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
-### Fixed
-- Long centre names wrap inside the ferry and full-centre confirm buttons instead of spilling out.
+### Planned
+- Live-cloud load test within free quotas and real-device push latency (v0.6.0).
+- Traffic-aware arrival times (TomTom or Google Routes).
+
+## [0.5.1] - 2026-12-13
+
+Polish and safety follow-ups to the "Tide" redesign.
+
+### Added
+- Routes that use a car ferry (e.g. to Langkawi) draw the sea crossing dashed, say "Take the ferry", and warn that ferries stop in storms. Start asks for a deliberate confirm on ferry routes and full centres, offering the nearest open centre on your side first.
+- A short note under the map-app buttons that Grab picks the pickup spot from your GPS.
 
 ### Changed
 - The bottom sheet follows your finger anywhere on it, like Apple Maps, and settles by distance and flick speed; when open, the list scrolls first.
 - Slower, smoother glass glide between tabs.
 
-### Added
-- A short note under the map-app buttons that Grab picks the pickup spot from your GPS.
-- Routes that use a car ferry (e.g. to Langkawi) draw the sea crossing dashed, say "Take the ferry", and warn that ferries stop in storms. Start asks for a deliberate confirm on ferry routes and full centres, offering the nearest open centre on your side first.
-
-### Planned
-- Live-cloud load test within free quotas and real-device push latency (v0.6.0).
-- Traffic-aware arrival times (TomTom or Google Routes).
+### Fixed
+- Long centre names wrap inside the ferry and full-centre confirm buttons instead of spilling out.
 
 ## [0.5.0] - 2026-12-13
 
@@ -120,7 +124,8 @@ First working version on free cloud plans.
 - Open CAP 1.2 Atom feed and JSON feed.
 - k6 flood-surge load test, alert-latency measurement and charts.
 
-[Unreleased]: https://github.com/Faryaan-Khan/flood-alert-kedah/compare/v0.5.0...HEAD
+[Unreleased]: https://github.com/Faryaan-Khan/flood-alert-kedah/compare/v0.5.1...HEAD
+[0.5.1]: https://github.com/Faryaan-Khan/flood-alert-kedah/compare/v0.5.0...v0.5.1
 [0.5.0]: https://github.com/Faryaan-Khan/flood-alert-kedah/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/Faryaan-Khan/flood-alert-kedah/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/Faryaan-Khan/flood-alert-kedah/compare/v0.2.0...v0.3.0
