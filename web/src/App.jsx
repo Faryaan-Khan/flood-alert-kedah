@@ -2,11 +2,13 @@ import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
 import { NavLink, Route, Routes, useLocation } from 'react-router-dom';
 import { useAuth } from './auth.jsx';
 import { useI18n } from './i18n.jsx';
+import { useTheme } from './theme.jsx';
 import { useActiveAlerts, useDistricts, ts } from './data.js';
 import { flushStoredReceipts, listenForegroundPush, logReceipt } from './push.js';
 import { useEmulators } from './firebase.js';
 import MapPage from './pages/MapPage.jsx';
 import Icon from './components/Icon.jsx';
+import ThemeToggle from './components/ThemeToggle.jsx';
 
 // The map is the home screen and stays mounted underneath every other page,
 // so switching tabs never reloads it. Other pages load on demand to keep the
@@ -95,6 +97,7 @@ function TabBar({ user, isAdmin, alertCount, t }) {
 export default function App() {
   const { user, isAdmin } = useAuth();
   const { t, lang, setLang } = useI18n();
+  const { theme, setPref } = useTheme();
   const online = useOnline();
   const { rows: alerts } = useActiveAlerts();
   const districts = useDistricts();
@@ -128,6 +131,7 @@ export default function App() {
           <span>{t('appName')}</span>
         </NavLink>
         <div className="topbar-right">
+          <ThemeToggle dark={theme === 'dark'} onToggle={() => setPref(theme === 'dark' ? 'light' : 'dark')} label={theme === 'dark' ? t('theme_toLight') : t('theme_toDark')} />
           <button className="pill-btn glass" onClick={() => setLang(lang === 'en' ? 'ms' : 'en')} aria-label={t('acct_language')}>
             {lang === 'en' ? 'BM' : 'EN'}
           </button>

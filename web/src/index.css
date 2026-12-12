@@ -275,6 +275,71 @@ code {
   cursor: pointer;
   box-shadow: var(--shadow-1);
 }
+/* Day/night toggle: sun and moon swap with a turn, like a dial. */
+.theme-btn {
+  min-width: 44px;
+  width: 44px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.sunmoon {
+  overflow: visible;
+  transition: transform 600ms var(--spring);
+}
+.sunmoon-core,
+.sunmoon-rays,
+.sunmoon-shadow {
+  transform-box: view-box;
+  transform-origin: 12px 12px;
+}
+/* Day: small core, rays out, shadow disc parked off to the top right. */
+.sunmoon-core {
+  transform: scale(0.56);
+  transition: transform 600ms var(--spring);
+}
+.sunmoon-rays {
+  transition: transform 600ms var(--spring), opacity 350ms var(--ease);
+}
+.sunmoon-shadow {
+  transform: translate(9px, -9px);
+  transition: transform 600ms var(--spring);
+}
+/* Night: core swells, rays fold in and vanish, shadow slides over: crescent. */
+.theme-btn.is-dark .sunmoon {
+  transform: rotate(-24deg);
+}
+.theme-btn.is-dark .sunmoon-core {
+  transform: scale(1);
+}
+.theme-btn.is-dark .sunmoon-rays {
+  opacity: 0;
+  transform: rotate(45deg) scale(0.4);
+}
+.theme-btn.is-dark .sunmoon-shadow {
+  transform: none;
+}
+.theme-btn:active .sunmoon {
+  scale: 0.86;
+}
+.theme-btn .sunmoon {
+  transition: transform 600ms var(--spring), scale 160ms var(--ease);
+}
+@media (prefers-reduced-motion: reduce) {
+  .sunmoon,
+  .sunmoon-core,
+  .sunmoon-rays,
+  .sunmoon-shadow {
+    transition: none !important;
+  }
+}
+html.theme-fade,
+html.theme-fade *,
+html.theme-fade *::before,
+html.theme-fade *::after {
+  transition: background-color 400ms var(--ease), color 400ms var(--ease), border-color 400ms var(--ease), fill 400ms var(--ease) !important;
+}
 .banners {
   position: fixed;
   z-index: 45;

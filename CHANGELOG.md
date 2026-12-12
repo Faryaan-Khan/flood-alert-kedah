@@ -10,7 +10,7 @@ Full redesign of the web app ("Tide"). Data flows, security rules and the `share
 ### Added
 - Vector map (MapLibre GL JS with OpenFreeMap tiles, no API key): street and place icons, 3D buildings, and a night map that switches on after sunset in Kedah or when the phone is in dark mode.
 - Turn-by-turn directions to a relief centre: route options with travel times on the map, arrival time, next-turn banner, step list, spoken directions (English and Bahasa Melayu), and a live check that warns and reroutes when a new flood report lands on the route.
-- Light, dark and automatic appearance setting on the Account page and map layers panel.
+- Day/night button in the top bar: the sun morphs into a crescent moon. Auto is light by day and dark after sunset in Kedah; the button or the Light/Dark setting (Account page, map layers panel) overrides it for the rest of the visit.
 - Alerts page listing active alerts, most urgent first, with *Show on map*.
 - Relief centres drawn like map places, with a dropped pin for the selected centre.
 
