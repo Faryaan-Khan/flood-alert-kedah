@@ -17,7 +17,7 @@ Full redesign of the web app ("Tide"). Data flows, security rules and the `share
 ### Changed
 - New design system: Inter typeface (self-hosted), glass surfaces, floating tab bar, bottom sheet on phones and side panel on desktop, spring motion that respects *reduce motion*.
 - Map, Report, My reports, Account, Admin and Dashboard pages restyled; the report form's submit and rate-limit logic is untouched.
-- Content-Security-Policy allows `tiles.openfreemap.org` instead of the OpenStreetMap raster tile hosts.
+- Content-Security-Policy allows `tiles.openfreemap.org` instead of the OpenStreetMap raster tile hosts, and `blob:` workers, which the map's tile decoder needs.
 - Service-worker shell cache renamed so returning visitors get the new app.
 
 ### Removed
