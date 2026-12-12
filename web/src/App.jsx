@@ -113,7 +113,7 @@ function TabBar({ user, isAdmin, alertCount, t }) {
             { transform: `translateX(${to.x}px) scale(1.02, 0.98)`, width: `${to.w}px`, offset: 0.82 },
             { transform: `translateX(${to.x}px) scale(1, 1)`, width: `${to.w}px` },
           ],
-          { duration: 900, easing: 'cubic-bezier(.45,.05,.2,1)' },
+          { duration: 720, easing: 'cubic-bezier(.45,.05,.2,1)' },
         );
       }
       last.current = to;
