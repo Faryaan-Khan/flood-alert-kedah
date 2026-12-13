@@ -5,15 +5,17 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+### Planned
+- Live-cloud load test within free quotas and real-device push latency (v0.6.0).
+- Traffic-aware arrival times (TomTom or Google Routes).
+
+## [0.5.2] - 2026-12-13
+
 ### Added
 - Waze and Grab buttons open the installed app; if it isn't installed, a pop-up offers the App Store or Play Store (and Waze on the web).
 
 ### Changed
 - Tab glide a little quicker (0.72 s).
-
-### Planned
-- Live-cloud load test within free quotas and real-device push latency (v0.6.0).
-- Traffic-aware arrival times (TomTom or Google Routes).
 
 ## [0.5.1] - 2026-12-13
 
@@ -130,7 +132,8 @@ First working version on free cloud plans.
 - Open CAP 1.2 Atom feed and JSON feed.
 - k6 flood-surge load test, alert-latency measurement and charts.
 
-[Unreleased]: https://github.com/Faryaan-Khan/flood-alert-kedah/compare/v0.5.1...HEAD
+[Unreleased]: https://github.com/Faryaan-Khan/flood-alert-kedah/compare/v0.5.2...HEAD
+[0.5.2]: https://github.com/Faryaan-Khan/flood-alert-kedah/compare/v0.5.1...v0.5.2
 [0.5.1]: https://github.com/Faryaan-Khan/flood-alert-kedah/compare/v0.5.0...v0.5.1
 [0.5.0]: https://github.com/Faryaan-Khan/flood-alert-kedah/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/Faryaan-Khan/flood-alert-kedah/compare/v0.3.0...v0.4.0
