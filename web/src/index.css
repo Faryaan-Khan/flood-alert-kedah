@@ -2560,3 +2560,15 @@ table.bars .num {
   align-items: center;
   justify-content: center;
 }
+
+/* Confirm dialogs sit on a near-solid surface with a stronger blur, so the
+   sheet behind never shows through their text. */
+.confirm-scrim {
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+}
+.confirm-card.glass {
+  background: color-mix(in srgb, var(--bg) 94%, transparent);
+  -webkit-backdrop-filter: blur(40px) saturate(160%);
+  backdrop-filter: blur(40px) saturate(160%);
+}
