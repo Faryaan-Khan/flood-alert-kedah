@@ -5,6 +5,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+### Changed
+- Pop-up dialogs (ferry, full centre, app not installed) use a near-solid backdrop so the map sheet no longer shows through their text.
+
 ### Planned
 - Live-cloud load test within free quotas and real-device push latency (v0.6.0).
 - Traffic-aware arrival times (TomTom or Google Routes).
