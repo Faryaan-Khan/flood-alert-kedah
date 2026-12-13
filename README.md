@@ -259,6 +259,7 @@ The project follows [Semantic Versioning](https://semver.org/) and keeps a [chan
 | [v0.5.0](https://github.com/Faryaan-Khan/flood-alert-kedah/releases/tag/v0.5.0) | "Tide" redesign: vector map, turn-by-turn navigation around floods, light and dark mode, live on Firebase |
 | [v0.5.1](https://github.com/Faryaan-Khan/flood-alert-kedah/releases/tag/v0.5.1) | Finger-following bottom sheet, smoother tabs, car-ferry route warnings |
 | [v0.5.2](https://github.com/Faryaan-Khan/flood-alert-kedah/releases/tag/v0.5.2) | Waze and Grab open the app or offer the store, quicker tab glide |
+| [v0.5.3](https://github.com/Faryaan-Khan/flood-alert-kedah/releases/tag/v0.5.3) | Easier-to-read pop-up dialogs |
 
 ## Roadmap
 
