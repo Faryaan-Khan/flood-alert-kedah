@@ -36,10 +36,12 @@
 - [Tests](#tests)
 - [Engineering documentation](#engineering-documentation)
 - [Project structure](#project-structure)
+- [Data notes](#data-notes)
 - [Versioning and releases](#versioning-and-releases)
 - [Roadmap](#roadmap)
 - [Contributing](#contributing)
 - [Team](#team)
+- [Licence](#licence)
 
 </details>
 
